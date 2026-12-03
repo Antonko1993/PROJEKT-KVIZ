@@ -1,0 +1,63 @@
+<!DOCTYPE html>
+<html lang="hr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; connect-src 'self'; img-src 'self' data:; base-uri 'none'; form-action 'none'">
+<meta name="referrer" content="no-referrer">
+<meta name="robots" content="noindex,nofollow">
+<title>Kvizona – dodaj pitanje</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<main>
+  <h1>Dodaj pitanje</h1>
+  <p class="sub"><a href="./">← Na kviz</a> · Ova stranica ništa ne sprema. Samo ti složi pitanje u ispravnom obliku za <b>pitanja.json</b>.</p>
+
+  <div class="card">
+    <form id="qForm">
+      <label for="fCat">Kategorija</label>
+      <select id="fCat" required></select>
+      <label for="fQ">Pitanje</label>
+      <input id="fQ" maxlength="300" required>
+      <label for="fA0">Odgovor A</label><input id="fA0" maxlength="150" required>
+      <label for="fA1">Odgovor B</label><input id="fA1" maxlength="150" required>
+      <label for="fA2">Odgovor C</label><input id="fA2" maxlength="150" required>
+      <label for="fC">Točan odgovor</label>
+      <select id="fC"><option value="0">A</option><option value="1">B</option><option value="2">C</option></select>
+      <label for="fE">Objašnjenje (prikazuje se nakon odgovora)</label>
+      <input id="fE" maxlength="400">
+      <button class="primary" type="submit">Složi pitanje</button>
+      <p id="formMsg" class="hidden"></p>
+    </form>
+    <div id="outBox" class="hidden">
+      <label for="out">Kopiraj ovaj redak u pitanja.json (upute ispod)</label>
+      <textarea id="out" readonly spellcheck="false"></textarea>
+      <button class="ghost" type="button" id="copyBtn">Kopiraj</button>
+    </div>
+  </div>
+
+  <div class="card mt">
+    <h2 class="h0">Kako dodati na GitHubu</h2>
+    <ol>
+      <li>U repozitoriju otvori <b>pitanja.json</b> i klikni olovku (Edit).</li>
+      <li>Na kraju zadnjeg pitanja, ispred <b>]</b>, dopiši zarez.</li>
+      <li>U novi red zalijepi kopirani redak (bez zareza na kraju).</li>
+      <li>Prije spremanja cijeli sadržaj datoteke zalijepi u provjeru ispod.</li>
+      <li>Klikni <b>Commit changes</b>. Promjena je na stranici za 1–10 minuta.</li>
+    </ol>
+  </div>
+
+  <div class="card mt">
+    <h2 class="h0">Provjera datoteke pitanja.json</h2>
+    <p class="sub">Jedan zarez viška ili manjka može srušiti cijeli kviz. Zalijepi ovdje cijeli sadržaj datoteke prije spremanja.</p>
+    <textarea id="whole" spellcheck="false" placeholder="[ … ]"></textarea>
+    <button class="primary" type="button" id="checkBtn">Provjeri</button>
+    <button class="ghost" type="button" id="liveBtn">Provjeri pitanja koja su sad na stranici</button>
+    <p id="checkMsg" class="hidden"></p>
+  </div>
+</main>
+<script src="categories.js"></script>
+<script src="dodaj.js"></script>
+</body>
+</html>
