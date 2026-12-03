@@ -10,18 +10,34 @@ function check(q){
   if(!q || typeof q !== "object" || Array.isArray(q)) return "nije pitanje u vitičastim zagradama { }";
   if(!ALL[q.category]) return "nepoznata kategorija „" + q.category + "“";
   if(typeof q.question!=="string" || q.question.trim().length < 5 || q.question.length > 300) return "pitanje mora imati 5–300 znakova";
+  if(q.explanation!=null && typeof q.explanation!=="string") return "objašnjenje mora biti tekst";
+  if(q.type==="upis"){
+    if(!Array.isArray(q.answers) || q.answers.length<1 || q.answers.length>10 || !q.answers.every(a => typeof a==="string" && a.trim() && a.length<=150)) return "pitanje s upisivanjem treba 1–10 prihvatljivih odgovora";
+    return null;
+  }
+  if(q.type!=null) return "nepoznata vrsta pitanja „" + q.type + "“";
   if(!Array.isArray(q.answers) || q.answers.length!==3 || !q.answers.every(a => typeof a==="string" && a.trim() && a.length<=150)) return "trebaju točno 3 neprazna odgovora";
   if(new Set(q.answers.map(a=>a.trim().toLowerCase())).size!==3) return "odgovori se ponavljaju";
   if(!Number.isInteger(q.correct) || q.correct<0 || q.correct>2) return "„correct“ mora biti 0 (A), 1 (B) ili 2 (C)";
-  if(q.explanation!=null && typeof q.explanation!=="string") return "objašnjenje mora biti tekst";
   return null;
 }
 
+function setType(){
+  const upis = $("fT").value === "upis";
+  $("abcBox").classList.toggle("hidden", upis); $("upisBox").classList.toggle("hidden", !upis);
+  ["fA0","fA1","fA2"].forEach(id => $(id).required = !upis); $("fU").required = upis;
+}
+$("fT").addEventListener("change", setType); setType();
+
 $("qForm").addEventListener("submit", e => {
   e.preventDefault();
-  const q = {category:$("fCat").value, question:$("fQ").value.trim(),
-             answers:[$("fA0").value,$("fA1").value,$("fA2").value].map(a=>a.trim()),
-             correct:Number($("fC").value), explanation:$("fE").value.trim()};
+  const upis = $("fT").value === "upis";
+  const q = upis
+    ? {category:$("fCat").value, type:"upis", question:$("fQ").value.trim(),
+       answers:[...new Set($("fU").value.split(",").map(a=>a.trim()).filter(Boolean))], explanation:$("fE").value.trim()}
+    : {category:$("fCat").value, question:$("fQ").value.trim(),
+       answers:[$("fA0").value,$("fA1").value,$("fA2").value].map(a=>a.trim()),
+       correct:Number($("fC").value), explanation:$("fE").value.trim()};
   const bad = check(q);
   if(bad){ $("outBox").classList.add("hidden"); return msg($("formMsg"), "Greška: " + bad + "."); }
   $("formMsg").className = "hidden";

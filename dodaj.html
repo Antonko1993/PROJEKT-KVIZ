@@ -18,13 +18,22 @@
     <form id="qForm">
       <label for="fCat">Kategorija</label>
       <select id="fCat" required></select>
+      <label for="fT">Vrsta pitanja</label>
+      <select id="fT"><option value="abc">Ponuđeni odgovori A/B/C</option><option value="upis">Upisivanje odgovora</option></select>
       <label for="fQ">Pitanje</label>
       <input id="fQ" maxlength="300" required>
-      <label for="fA0">Odgovor A</label><input id="fA0" maxlength="150" required>
-      <label for="fA1">Odgovor B</label><input id="fA1" maxlength="150" required>
-      <label for="fA2">Odgovor C</label><input id="fA2" maxlength="150" required>
-      <label for="fC">Točan odgovor</label>
-      <select id="fC"><option value="0">A</option><option value="1">B</option><option value="2">C</option></select>
+      <div id="abcBox">
+        <label for="fA0">Odgovor A</label><input id="fA0" maxlength="150" required>
+        <label for="fA1">Odgovor B</label><input id="fA1" maxlength="150" required>
+        <label for="fA2">Odgovor C</label><input id="fA2" maxlength="150" required>
+        <label for="fC">Točan odgovor</label>
+        <select id="fC"><option value="0">A</option><option value="1">B</option><option value="2">C</option></select>
+      </div>
+      <div id="upisBox" class="hidden">
+        <label for="fU">Točan odgovor (prvi se prikazuje igraču). Ostale prihvatljive oblike odvoji zarezom.</label>
+        <input id="fU" maxlength="300" placeholder="npr. Tihi ocean, Tihi, Pacifik">
+        <p class="sub">Velika i mala slova, kvačice (č, ć, š, ž, đ) i jedna tipfelerica se ne broje kao greška.</p>
+      </div>
       <label for="fE">Objašnjenje (prikazuje se nakon odgovora)</label>
       <input id="fE" maxlength="400">
       <button class="primary" type="submit">Složi pitanje</button>
