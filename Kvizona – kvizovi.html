@@ -1,0 +1,276 @@
+<!DOCTYPE html>
+<html lang="hr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; img-src data:; base-uri 'none'; form-action 'none'">
+<meta name="referrer" content="no-referrer">
+<title>Kvizona – kvizovi</title>
+<style>
+:root{--bg:#f6f5fb;--card:#fff;--text:#1d1b2e;--muted:#6b6880;--accent:#5b3fd6;--ok:#17894f;--bad:#c93a3a;--line:#dedbee;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);color-scheme:light}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#15131f;--card:#201d31;--text:#f0eefc;--muted:#a19dbb;--accent:#8f78ff;--ok:#43c283;--bad:#ff7070;--line:#363150;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#15131f;--card:#201d31;--text:#f0eefc;--muted:#a19dbb;--accent:#8f78ff;--ok:#43c283;--bad:#ff7070;--line:#363150;color-scheme:dark}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;line-height:1.45}
+main{max-width:600px;margin:0 auto;padding:20px 16px 40px}
+h1{font-size:1.7rem;margin:0 0 2px}
+.sub{color:var(--muted);margin:0 0 18px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:20px}
+button{font:inherit;color:inherit;cursor:pointer}
+.hero{width:100%;text-align:left;border:0;border-radius:16px;padding:18px 20px;background:var(--accent);color:#fff;margin-bottom:18px}
+.hero b{display:block;font-size:1.15rem}
+.hero span{opacity:.9;font-size:.95rem}
+h2{font-size:1.05rem;margin:22px 0 10px}
+.grid{display:grid;grid-template-columns:repeat(2,1fr);gap:12px}
+.cat{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px 12px;text-align:center}
+.cat:hover{border-color:var(--accent)}
+.cat i{display:block;font-style:normal;font-size:2rem}
+.cat b{display:block;margin-top:4px}
+.cat span{color:var(--muted);font-size:.85rem}
+.opt{display:block;width:100%;text-align:left;margin:10px 0 0;padding:14px 16px;background:var(--bg);border:2px solid var(--line);border-radius:12px;font-size:1rem}
+.opt:hover:not(:disabled){border-color:var(--accent)}
+.opt.ok{border-color:var(--ok);background:color-mix(in srgb,var(--ok) 18%,var(--card))}
+.opt.bad{border-color:var(--bad);background:color-mix(in srgb,var(--bad) 18%,var(--card))}
+.opt:disabled{cursor:default}
+.primary{margin-top:18px;width:100%;padding:14px;border:0;border-radius:12px;background:var(--accent);color:#fff;font-weight:600;font-size:1rem}
+.ghost{margin-top:10px;width:100%;padding:12px;border:1px solid var(--line);border-radius:12px;background:transparent;font-size:1rem}
+.back{background:none;border:0;color:var(--muted);padding:0 0 12px;font-size:.95rem}
+.bar{height:8px;background:var(--line);border-radius:99px;overflow:hidden;margin-bottom:10px}
+.bar div{height:100%;background:var(--accent);width:0;transition:width .3s}
+#tbar div{transition:width .1s linear;background:var(--ok);width:100%}
+#tbar.low div{background:var(--bad)}
+.meta{display:flex;justify-content:space-between;color:var(--muted);font-size:.9rem;margin-bottom:8px}
+.q{font-size:1.2rem;font-weight:600;margin:0}
+.expl{margin:14px 0 0;padding:10px 12px;border-left:4px solid var(--accent);background:var(--bg);border-radius:6px;font-size:.95rem}
+.big{font-size:3rem;font-weight:800;margin:6px 0;color:var(--accent)}
+.hidden{display:none}
+</style>
+</head>
+<body>
+<main>
+  <section id="home">
+    <h1>Kvizona</h1>
+    <p class="sub">Odaberi kategoriju i provjeri što znaš. Na svako pitanje imaš 15 sekundi.</p>
+    <button class="hero" id="mixBtn" type="button"><b>🎲 Miks kategorija</b><span>10 nasumičnih pitanja iz svih područja</span></button>
+    <h2>Kategorije</h2>
+    <div class="grid" id="cats"></div>
+    <h2>🎒 Škola – odaberi razred</h2>
+    <div class="grid" id="school"></div>
+  </section>
+
+  <section id="game" class="card hidden" aria-live="polite">
+    <button class="back" id="backBtn" type="button">← Natrag</button>
+    <div class="bar"><div id="prog"></div></div>
+    <div class="bar" id="tbar"><div></div></div>
+    <div class="meta"><span id="count"></span><span id="score"></span></div>
+    <p class="q" id="question"></p>
+    <div id="options"></div>
+    <p class="expl hidden" id="expl"></p>
+    <button class="primary hidden" id="next" type="button">Dalje</button>
+  </section>
+
+  <section id="end" class="card hidden" style="text-align:center">
+    <p class="sub" id="endCat"></p>
+    <div class="big" id="final"></div>
+    <p id="msg"></p>
+    <button class="primary" id="again" type="button">Igraj ponovno</button>
+    <button class="ghost" id="homeBtn" type="button">Početna</button>
+  </section>
+</main>
+
+<script>
+"use strict";
+// Format: [pitanje, [odgovori], indeks točnog, objašnjenje]. U pravoj verziji pitanja dolaze iz baze.
+const CATS = {
+ povijest:{n:"Povijest",i:"🏛️",q:[
+  ["Koji je mirovni sporazum 1648. okončao Tridesetogodišnji rat?",["Westfalski mir","Utrechtski mir","Versailleski mir"],0,"Westfalski mir označio je i početak modernog sustava država."],
+  ["Tko je bio posljednji car Zapadnog Rimskog Carstva (476.)?",["Justinijan","Romul Augustul","Konstantin"],1,"Svrgnuo ga je Odoakar."],
+  ["Koje je godine bila bitka kod Mohača?",["1453.","1526.","1683."],1,"U njoj je poginuo kralj Ludovik II."],
+  ["Koji je događaj 1789. simbolično označio početak Francuske revolucije?",["Zauzimanje Bastille","Krunidba Napoleona","Pogubljenje Luja XVI."],0,"Bastille je pala 14. srpnja."],
+  ["Za kojeg se ugarskog kralja veže Pacta conventa iz 1102.?",["Bela IV.","Koloman","Ludovik I."],1,"Prema predaji, Koloman je postao hrvatski kralj."],
+  ["Koja je država 1961. poslala prvog čovjeka u svemir?",["SAD","Kina","Sovjetski Savez"],2,"Bio je to Jurij Gagarin."],
+  ["Koje su godine osnovani Ujedinjeni narodi?",["1919.","1945.","1949."],1,"Povelja UN-a stupila je na snagu 1945."],
+  ["Čija je grobnica otkrivena 1922. u Dolini kraljeva?",["Ramzesa II.","Keopsa","Tutankamona"],2,"Otkrio ju je Howard Carter."],
+  ["Tko je autor djela „Vladar“?",["Niccolò Machiavelli","Dante Alighieri","Giovanni Boccaccio"],0,"Djelo je nastalo oko 1513."],
+  ["Što je bio Marshallov plan?",["Vojni savez","Američka gospodarska pomoć europskim državama","Sovjetski plan industrijalizacije"],1,"Pomoć je išla za obnovu Europe nakon Drugog svjetskog rata."]]},
+ geografija:{n:"Geografija",i:"🌍",q:[
+  ["Koje je najdublje jezero na svijetu?",["Tanganjika","Bajkalsko jezero","Gornje jezero"],1,"Bajkal je dubok oko 1640 m."],
+  ["Koji tjesnac razdvaja Europu i Afriku?",["Gibraltarski","Bospor","Doverski"],0,"Širok je oko 14 km."],
+  ["Koji je glavni grad Kazahstana?",["Almaty","Astana","Taškent"],1,"Almaty je najveći grad, ali ne i glavni."],
+  ["Koja je najveća vruća pustinja na svijetu?",["Gobi","Kalahari","Sahara"],2,"Sahara zauzima veći dio sjeverne Afrike."],
+  ["Kroz koliko država teče Dunav?",["8","10","12"],1,"Teče kroz 10 država."],
+  ["Koji je glavni grad Turske?",["Ankara","Istanbul","Izmir"],0,"Istanbul je najveći, ali Ankara je glavni grad."],
+  ["Koja je najmanja država na svijetu po površini?",["Monako","San Marino","Vatikan"],2,"Vatikan ima oko 0,44 km²."],
+  ["Kroz koji europski glavni grad teče Dunav i dijeli ga na Budim i Peštu?",["Beč","Budimpešta","Bratislava"],1,"Budimpešta je nastala spajanjem Budima, Pešte i Obude."],
+  ["Na kojem se kontinentu nalazi pustinja Atacama?",["Južna Amerika","Afrika","Azija"],0,"Smještena je u Čileu i jedna je od najsuših."],
+  ["Koji je najviši vrh Alpa?",["Matterhorn","Mont Blanc","Triglav"],1,"Mont Blanc ima oko 4806 m."]]},
+ umjetnost:{n:"Umjetnost",i:"🎨",q:[
+  ["Tko je naslikao „Guernicu“?",["Pablo Picasso","Salvador Dalí","Joan Miró"],0,"Slika prikazuje bombardiranje 1937."],
+  ["Koji je skladatelj napisao operu „Čarobna frula“?",["Giuseppe Verdi","W. A. Mozart","Richard Wagner"],1,"Praizvedena je 1791."],
+  ["Koji je umjetnički pravac dobio ime po Monetovoj slici „Impresija, izlazak sunca“?",["Kubizam","Barok","Impresionizam"],2,"Naziv je isprva bio podrugljiv."],
+  ["Tko je autor romana „Sto godina samoće“?",["Jorge Luis Borges","Gabriel García Márquez","Isabel Allende"],1,"Predstavnik je magičnog realizma."],
+  ["Tko je napisao roman „Zlatarovo zlato“?",["August Šenoa","Ante Kovačić","Vjenceslav Novak"],0,"Šenoa je pisao i o Zagrebu 16. stoljeća."],
+  ["Koji je arhitekt projektirao Sagradu Famíliju u Barceloni?",["Le Corbusier","Antoni Gaudí","Gustave Eiffel"],1,"Gradnja traje od 1882."],
+  ["Koja Beethovenova simfonija završava „Odom radosti“?",["Peta","Treća","Deveta"],2,"To je himna Europske unije."],
+  ["Tko je naslikao „Krik“?",["Edvard Munch","Gustav Klimt","Egon Schiele"],0,"Norveški ekspresionist."],
+  ["Tko je autor epa „Ilijada“?",["Vergilije","Homer","Sofoklo"],1,"Ep opisuje Trojanski rat."],
+  ["Tko je oslikao strop Sikstinske kapele?",["Michelangelo","Rafael","Botticelli"],0,"Slikao ga je 1508.–1512."]]},
+ sport:{n:"Sport",i:"⚽",q:[
+  ["Koja je država bila domaćin Ljetnih olimpijskih igara 2016.?",["Kina","Brazil","Japan"],1,"Igre su održane u Rio de Janeiru."],
+  ["Koji je košarkaš poznat po dresu s brojem 23 u Chicago Bullsima?",["Michael Jordan","Kobe Bryant","Magic Johnson"],0,"Osvojio je šest naslova prvaka."],
+  ["U kojem se sportu dodjeljuje Stanley Cup?",["Košarka","Bejzbol","Hokej na ledu"],2,"Trofej je za NHL ligu."],
+  ["Koja je reprezentacija osvojila najviše naslova svjetskog prvaka u nogometu?",["Brazil","Njemačka","Italija"],0,"Brazil ima pet naslova."],
+  ["Tko je bio najbolji strijelac Svjetskog prvenstva 1998.?",["Zvonimir Boban","Robert Prosinečki","Davor Šuker"],2,"Šuker je zabio šest golova."],
+  ["Koliko je dug olimpijski bazen?",["25 m","50 m","100 m"],1,"Standard je 50 metara."],
+  ["Koliko bodova vrijedi try u ragbiju (rugby union)?",["3","5","7"],1,"Nakon tryja slijedi udarac za dodatna 2 boda."],
+  ["Tko je osvojio Wimbledon 2022. u muškoj konkurenciji?",["Rafael Nadal","Nick Kyrgios","Novak Đoković"],2,"U finalu je pobijedio Kyrgiosa."],
+  ["U kojem se sportu vodećem natjecatelju dodjeljuje žuta majica?",["Biciklizam","Skijanje","Veslanje"],0,"Riječ je o Tour de Franceu."],
+  ["Koji je grad domaćin Ljetnih olimpijskih igara 2024.?",["Los Angeles","Tokio","Pariz"],2,"Pariz je igre ugostio i 1900. i 1924."]]},
+ znanost:{n:"Znanost",i:"🔬",q:[
+  ["Koji je element označen simbolom Fe?",["Željezo","Fluor","Fosfor"],0,"Fe dolazi od latinskog ferrum."],
+  ["Koja čestica u atomu ima negativan naboj?",["Proton","Elektron","Neutron"],1,"Elektroni kruže oko jezgre."],
+  ["Koliko iznosi brzina svjetlosti u vakuumu?",["Oko 3 000 km/s","Oko 30 000 km/s","Oko 300 000 km/s"],2,"To je oko 299 792 km/s."],
+  ["Koja se stanična organela naziva „elektranom stanice“?",["Mitohondrij","Ribosom","Jezgra"],0,"U njemu nastaje većina stanične energije."],
+  ["Tko je formulirao zakon gravitacije?",["Galileo Galilei","Johannes Kepler","Isaac Newton"],2,"Zakon je objavljen 1687."],
+  ["Koji je najtvrđi prirodni materijal?",["Kvarc","Dijamant","Čelik"],1,"Dijamant je na vrhu Mohsove ljestvice."],
+  ["Kolika je pH vrijednost neutralne otopine pri 25 °C?",["7","0","14"],0,"Voda je neutralna."],
+  ["Koji je najzastupljeniji plin u Zemljinoj atmosferi?",["Kisik","Dušik","Ugljikov dioksid"],1,"Dušika ima oko 78 %."],
+  ["Što se mjeri Richterovom ljestvicom?",["Jačina vjetra","Magnituda potresa","Temperatura"],1,"Razvijena je 1935."],
+  ["Koji je hrvatski kemičar dobio Nobelovu nagradu 1939.?",["Lavoslav Ružička","Vladimir Prelog","Andrija Mohorovičić"],0,"Ružička je rođen u Vukovaru."]]},
+ hrvatska:{n:"Hrvatska",i:"🇭🇷",q:[
+  ["Tko je autor prvog hrvatskog umjetničkog epa „Judita“?",["Ivan Gundulić","Marko Marulić","Petar Zrinski"],1,"Judita je tiskana 1521."],
+  ["Na kojem je pismu napisana Baščanska ploča?",["Glagoljica","Ćirilica","Latinica"],0,"Potječe s otoka Krka, oko 1100."],
+  ["U kojem su gradu 1671. pogubljeni Petar Zrinski i Fran Krsto Frankopan?",["Beč","Graz","Bečko Novo Mjesto"],2,"Nakon urote protiv Habsburgovaca."],
+  ["Koja je hrvatska županija najveća po površini?",["Ličko-senjska","Sisačko-moslavačka","Osječko-baranjska"],0,"Površinom je najveća, a rijetko naseljena."],
+  ["Po kojem je izumu poznat Faust Vrančić?",["Padobran","Torpedo","Telefon"],0,"Svoj „Homo volans“ opisao je 1595."],
+  ["U kojem se gradu nalazi Eufrazijeva bazilika, upisana na UNESCO-ov popis?",["Poreč","Rovinj","Pula"],0,"Bazilika potječe iz 6. stoljeća."],
+  ["Koji se hrvatski nacionalni park nalazi uz Skradinski buk?",["Mljet","Krka","Paklenica"],1,"Skradinski buk je najdulji slap na rijeci Krki."],
+  ["Koji je grad simbol obrane u Domovinskom ratu 1991.?",["Vukovar","Karlovac","Zadar"],0,"Obrana je trajala 87 dana."],
+  ["Što je Sinjska alka?",["Viteška igra","Narodni ples","Vrsta pjesme"],0,"Održava se od 1715."],
+  ["Tko je skladatelj opere „Nikola Šubić Zrinjski“?",["Vatroslav Lisinski","Blagoje Bersa","Ivan Zajc"],2,"Praizvedena je 1876."]]}
+};
+const SCHOOL = {
+ s12:{n:"1. i 2. razred",i:"🧸",q:[
+  ["Koliko je 5 + 4?",["8","9","10"],1,"5 + 4 = 9."],
+  ["Koja životinja daje mlijeko?",["Krava","Kokoš","Riba"],0,"Mlijeko daju i koza i ovca."],
+  ["Koja boja nastaje miješanjem plave i žute?",["Narančasta","Ljubičasta","Zelena"],2,"Plava + žuta = zelena."],
+  ["Koliko slova ima riječ MAČKA?",["4","5","6"],1,"M-A-Č-K-A, pet slova."],
+  ["Što Medvjedić Winnie najviše voli jesti?",["Sir","Med","Ribu"],1,"Winnie obožava med."],
+  ["Što radimo kad je semafor za pješake crven?",["Stanemo","Potrčimo","Prijeđemo"],0,"Čekamo zeleno svjetlo."]]},
+ s34:{n:"3. i 4. razred",i:"📚",q:[
+  ["Koliko je 6 × 7?",["36","42","48"],1,"6 × 7 = 42."],
+  ["Koja je od ovih riječi imenica?",["Trčati","Brzo","Stol"],2,"Imenice imenuju bića, stvari i pojave."],
+  ["Što biljkama treba za rast?",["Svjetlost, voda i zrak","Samo hladnoća","Samo sol"],0,"To je osnova fotosinteze."],
+  ["Koliko stranica ima kvadrat?",["3","4","5"],1,"Kvadrat ima četiri jednake stranice."],
+  ["Kako se zove superjunak Peter Parker?",["Batman","Superman","Spider-Man"],2,"Ugrizao ga je radioaktivni pauk."],
+  ["Koji planet zovemo Crvenim planetom?",["Mars","Venera","Jupiter"],0,"Crvenu boju daje željezov oksid."]]},
+ s56:{n:"5. i 6. razred",i:"🧭",q:[
+  ["Koliki je opseg kvadrata sa stranicom 5 cm?",["10 cm","20 cm","25 cm"],1,"O = 4 · a = 20 cm."],
+  ["Što je predikat u rečenici?",["Dio koji kazuje što subjekt radi","Dio koji kazuje tko nešto radi","Znak na kraju rečenice"],0,"Predikat je izreka radnje ili stanja."],
+  ["Koja je civilizacija sagradila Koloseum?",["Grci","Egipćani","Rimljani"],2,"Dovršen je 80. godine."],
+  ["U kojem se dijelu biljke najviše odvija fotosinteza?",["U korijenu","U listu","U cvijetu"],1,"List sadrži najviše klorofila."],
+  ["Koliko polja ima šahovska ploča?",["64","56","72"],0,"8 × 8 = 64."],
+  ["Koji je kontinent najhladniji?",["Antarktika","Sjeverna Amerika","Azija"],0,"Ondje je izmjerena najniža temperatura na Zemlji."]]},
+ s78:{n:"7. i 8. razred",i:"🧪",q:[
+  ["Koliko iznosi x u jednadžbi 2x + 6 = 14?",["3","4","5"],1,"2x = 8, pa je x = 4."],
+  ["Koja je kemijska oznaka natrija?",["N","Na","Ni"],1,"Na dolazi od latinskog natrium."],
+  ["Koja je mjerna jedinica za silu?",["Newton","Joule","Watt"],0,"1 N = 1 kg·m/s²."],
+  ["Koje je godine počeo Drugi svjetski rat?",["1914.","1939.","1941."],1,"Počeo je napadom na Poljsku."],
+  ["Koliko žica ima standardna gitara?",["4","6","8"],1,"Ugođena je E-A-D-G-B-E."],
+  ["Kolika je hipotenuza pravokutnog trokuta s katetama 3 i 4?",["5","6","7"],0,"3² + 4² = 25, korijen je 5."]]},
+ ss12:{n:"1. i 2. srednje",i:"🎓",q:[
+  ["Kolika je derivacija funkcije f(x) = x²?",["x","2x","x²"],1,"Derivacija potencije: (xⁿ)′ = n·xⁿ⁻¹."],
+  ["Što sintetiziraju ribosomi?",["Masti","Bjelančevine","Šećere"],1,"Ribosomi grade proteine."],
+  ["Što je BDP?",["Državni dug","Broj stanovnika","Vrijednost proizvedenih dobara i usluga"],2,"Mjeri veličinu gospodarstva."],
+  ["Tko je autor romana „Na Drini ćuprija“?",["Ivo Andrić","Meša Selimović","Miroslav Krleža"],0,"Andrić je 1961. dobio Nobelovu nagradu."],
+  ["Koja je društvena mreža poznata po kratkim videima i vlasnik joj je ByteDance?",["Snapchat","Instagram","TikTok"],2,"Pokrenuta je 2016."],
+  ["Koliki put prijeđe tijelo brzinom 20 m/s za 5 sekundi?",["100 m","25 m","4 m"],0,"s = v · t = 100 m."]]},
+ ss34:{n:"3. i 4. srednje",i:"📝",q:[
+  ["Koliko iznosi log₁₀(1000)?",["2","3","10"],1,"10³ = 1000."],
+  ["Što izražava Ohmov zakon?",["U = I · R","F = m · a","E = m · c²"],0,"Napon je umnožak struje i otpora."],
+  ["Kakav je oblik molekule DNK?",["Dvostruka uzvojnica","Jednostruki lanac","Kugla"],0,"Opisali su je Watson i Crick 1953."],
+  ["Što je inflacija?",["Pad cijena","Opći rast cijena","Porast plaća"],1,"Novac gubi kupovnu moć."],
+  ["Po čemu je programski jezik Python dobio ime?",["Po zmiji","Po grčkom bogu","Po skupini Monty Python"],2,"Tvorac je bio obožavatelj te humorističke skupine."],
+  ["Koliki je neodređeni integral ∫2x dx?",["x² + C","2x² + C","x + C"],0,"Integral je suprotna operacija od derivacije."]]}
+};
+const TIME = 15;
+const $ = id => document.getElementById(id);
+let run, idx, score, locked, curName, lastKey = "mix", timer, left;
+
+function shuffle(arr){
+  const a = arr.slice(), r = new Uint32Array(a.length);
+  crypto.getRandomValues(r);
+  for(let i=a.length-1;i>0;i--){const j=r[i]%(i+1);[a[i],a[j]]=[a[j],a[i]];}
+  return a;
+}
+function show(id){clearInterval(timer);["home","game","end"].forEach(s=>$(s).classList.toggle("hidden",s!==id));window.scrollTo(0,0);}
+function tile(box,key,c){
+  const b = document.createElement("button");
+  b.type = "button"; b.className = "cat";
+  const i = document.createElement("i"); i.textContent = c.i;
+  const t = document.createElement("b"); t.textContent = c.n;
+  const s = document.createElement("span"); s.textContent = c.q.length + " pitanja";
+  b.append(i,t,s); b.addEventListener("click",()=>start(key)); box.appendChild(b);
+}
+function start(key){
+  let set, size;
+  if(key==="mix"){set = Object.values(CATS).flatMap(c=>c.q); size = 10; curName = "🎲 Miks";}
+  else {const c = CATS[key] || SCHOOL[key]; set = c.q; size = set.length; curName = c.i + " " + c.n;}
+  lastKey = key;
+  run = shuffle(set).slice(0,size).map(q=>({q:q[0],e:q[3],opts:shuffle(q[1].map((t,i)=>({t,ok:i===q[2]})))}));
+  idx = 0; score = 0; show("game"); render();
+}
+function render(){
+  const cur = run[idx]; locked = false;
+  $("count").textContent = curName + " · " + (idx+1) + "/" + run.length;
+  $("score").textContent = "Bodovi: " + score;
+  $("prog").style.width = (idx/run.length*100) + "%";
+  $("question").textContent = cur.q;
+  $("expl").classList.add("hidden"); $("next").classList.add("hidden");
+  const box = $("options"); box.replaceChildren();
+  cur.opts.forEach((o,i)=>{
+    const b = document.createElement("button");
+    b.type = "button"; b.className = "opt"; b.textContent = "ABC"[i] + ")  " + o.t;
+    b.addEventListener("click",()=>answer(i,b));
+    box.appendChild(b);
+  });
+  left = TIME; tick(); clearInterval(timer);
+  timer = setInterval(()=>{left = Math.max(0,left-0.1); tick(); if(left<=0) answer(-1);},100);
+}
+function tick(){
+  $("tbar").firstElementChild.style.width = (left/TIME*100) + "%";
+  $("tbar").classList.toggle("low", left<=5);
+}
+function answer(i,btn){
+  if(locked) return; locked = true; clearInterval(timer);
+  const cur = run[idx];
+  [...$("options").children].forEach((b,k)=>{b.disabled = true; if(cur.opts[k].ok) b.classList.add("ok");});
+  let note = "";
+  if(i===-1) note = "Vrijeme je isteklo. ";
+  else if(cur.opts[i].ok) score += 10; else btn.classList.add("bad");
+  $("score").textContent = "Bodovi: " + score;
+  $("expl").textContent = note + cur.e; $("expl").classList.remove("hidden");
+  $("next").textContent = idx === run.length-1 ? "Prikaži rezultat" : "Dalje";
+  $("next").classList.remove("hidden");
+}
+function next(){
+  idx++;
+  if(idx >= run.length){
+    const max = run.length*10, pct = score/max;
+    $("endCat").textContent = curName;
+    $("final").textContent = score + " / " + max;
+    $("msg").textContent = pct>=0.8 ? "Odlično, pravi kvizaš!" : pct>=0.5 ? "Dobro ti ide, uskoro si pri vrhu." : "Dobar početak, probaj ponovno.";
+    show("end");
+  } else render();
+}
+Object.keys(CATS).forEach(k=>tile($("cats"),k,CATS[k]));
+Object.keys(SCHOOL).forEach(k=>tile($("school"),k,SCHOOL[k]));
+$("mixBtn").addEventListener("click",()=>start("mix"));
+$("next").addEventListener("click",next);
+$("again").addEventListener("click",()=>start(lastKey));
+$("homeBtn").addEventListener("click",()=>show("home"));
+$("backBtn").addEventListener("click",()=>show("home"));
+</script>
+</body>
+</html>
