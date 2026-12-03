@@ -44,13 +44,27 @@ function buildMenu(){
   Object.keys(SCHOOL).forEach(k=>tile($("school"),k,SCHOOL[k]));
 }
 function show(id){clearInterval(timer);["home","game","end"].forEach(s=>$(s).classList.toggle("hidden",s!==id));window.scrollTo(0,0);}
+// Pamti odigrana pitanja u ovom pregledniku: ista se ponavljaju tek kad se odigraju sva iz skupine.
+const SEEN_KEY = "kvizona_seen";
+function loadSeen(){ try{ return new Set(JSON.parse(localStorage.getItem(SEEN_KEY) || "[]")); }catch{ return new Set(); } }
+function saveSeen(seen){ try{ localStorage.setItem(SEEN_KEY, JSON.stringify([...seen].slice(-3000))); }catch{} }
+function pick(set,size){
+  const seen = loadSeen();
+  const fresh = shuffle(set.filter(q=>!seen.has(q.question)));
+  const old = shuffle(set.filter(q=>seen.has(q.question)));
+  const chosen = fresh.concat(old).slice(0,size);
+  if(fresh.length < size){ set.forEach(q=>seen.delete(q.question)); chosen.slice(fresh.length).forEach(q=>seen.add(q.question)); }
+  chosen.slice(0,fresh.length).forEach(q=>seen.add(q.question));
+  saveSeen(seen);
+  return chosen;
+}
 function start(key){
   let set, size;
   if(key==="mix"){set = Object.keys(CATS).flatMap(k=>POOL[k]||[]); size = MIX_SIZE; curName = "🎲 Miks";}
   else {const c = CATS[key] || SCHOOL[key]; set = POOL[key]||[]; size = ROUND_MAX; curName = c.i + " " + c.n;}
   if(!set.length) return;
   lastKey = key;
-  run = shuffle(set).slice(0,size).map(q=>({q:q.question,e:q.explanation||"",opts:shuffle(q.answers.map((t,i)=>({t,ok:i===q.correct})))}));
+  run = pick(set,size).map(q=>({q:q.question,e:q.explanation||"",opts:shuffle(q.answers.map((t,i)=>({t,ok:i===q.correct})))}));
   idx = 0; score = 0; show("game"); render();
 }
 function render(){
