@@ -5,21 +5,26 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; connect-src 'self'; img-src 'self' data:; base-uri 'none'; form-action 'none'">
 <meta name="referrer" content="no-referrer">
+<meta name="theme-color" content="#1e2a5e">
 <title>Kvizona – kvizovi</title>
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
+<div class="scene" aria-hidden="true"><div class="layer" id="bgA"></div><div class="layer" id="bgB"></div><div class="veil"></div></div>
 <main>
   <section id="home">
-    <h1>Kvizona</h1>
-    <p class="sub">Odaberi kategoriju i provjeri što znaš. Na svako pitanje imaš 15 sekundi.</p>
-    <p class="sub" id="loading">Učitavam pitanja…</p>
-    <p class="err hidden" id="loadErr">Pitanja se trenutačno ne mogu učitati. Pokušaj ponovno za minutu.</p>
+    <header class="top glass">
+      <h1>Kvizona</h1>
+      <p class="tag">Svaki dan nauči nešto novo.</p>
+      <p class="sub">Odaberi kategoriju i provjeri što znaš. Čekaju te klasična pitanja, pet tragova, uljezi i rušenje mitova.</p>
+    </header>
+    <p class="sub glass pad" id="loading">Učitavam pitanja…</p>
+    <p class="err glass pad hidden" id="loadErr">Pitanja se trenutačno ne mogu učitati. Pokušaj ponovno za minutu.</p>
     <div id="menu" class="hidden">
       <button class="hero" id="mixBtn" type="button"><b>🎲 Miks kategorija</b><span>10 nasumičnih pitanja iz svih područja</span></button>
-      <h2>Kategorije</h2>
+      <h2><span>Kategorije</span></h2>
       <div class="grid" id="cats"></div>
-      <h2>🎒 Škola – odaberi razred</h2>
+      <h2><span>🎒 Škola – odaberi razred</span></h2>
       <div class="grid" id="school"></div>
     </div>
   </section>
@@ -29,6 +34,7 @@
     <div class="bar"><div id="prog"></div></div>
     <div class="bar" id="tbar"><div></div></div>
     <div class="meta"><span id="count"></span><span id="score"></span></div>
+    <p class="qhint hidden" id="qhint"></p>
     <p class="q" id="question"></p>
     <div id="options"></div>
     <p class="expl hidden" id="expl"></p>
@@ -43,7 +49,9 @@
     <button class="ghost" id="homeBtn" type="button">Početna</button>
   </section>
 </main>
+<p class="scene-cap" id="sceneCap" aria-live="off"></p>
 <script src="categories.js"></script>
+<script src="scenes.js"></script>
 <script src="app.js"></script>
 </body>
 </html>

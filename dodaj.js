@@ -9,17 +9,29 @@ Object.keys(ALL).forEach(k => { const o = document.createElement("option"); o.va
 function check(q){
   if(!q || typeof q !== "object" || Array.isArray(q)) return "nije pitanje u vitičastim zagradama { }";
   if(!ALL[q.category]) return "nepoznata kategorija „" + q.category + "“";
-  if(typeof q.question!=="string" || q.question.trim().length < 5 || q.question.length > 300) return "pitanje mora imati 5–300 znakova";
+  if(typeof q.question!=="string" || q.question.trim().length < 3 || q.question.length > 400) return "pitanje mora imati 3–400 znakova";
   if(q.explanation!=null && typeof q.explanation!=="string") return "objašnjenje mora biti tekst";
-  if(q.type==="upis"){
-    if(!Array.isArray(q.answers) || q.answers.length<1 || q.answers.length>10 || !q.answers.every(a => typeof a==="string" && a.trim() && a.length<=150)) return "pitanje s upisivanjem treba 1–10 prihvatljivih odgovora";
-    return null;
+  if(q.label!=null && typeof q.label!=="string") return "oznaka mora biti tekst";
+  const strs = (a,min,max) => Array.isArray(a) && a.length>=min && a.length<=max && a.every(x => typeof x==="string" && x.trim() && x.length<=200);
+  switch(q.type){
+    case "upis":
+      return strs(q.answers,1,10) ? null : "pitanje s upisivanjem treba 1–10 prihvatljivih odgovora";
+    case "istina":
+      return typeof q.correct==="boolean" ? null : "kod „istina ili mit“ correct mora biti true ili false";
+    case "uljez":
+      if(!strs(q.answers,4,4)) return "uljez treba točno 4 pojma";
+      if(new Set(q.answers.map(a=>a.trim().toLowerCase())).size!==4) return "pojmovi se ponavljaju";
+      return Number.isInteger(q.correct) && q.correct>=0 && q.correct<=3 ? null : "kod uljeza correct mora biti 0–3";
+    case "tragovi":
+      if(!strs(q.clues,3,6)) return "pet tragova treba 3–6 tragova";
+      return strs(q.answers,1,10) ? null : "pet tragova treba 1–10 prihvatljivih odgovora";
+    case undefined:
+      if(!strs(q.answers,3,3)) return "trebaju točno 3 neprazna odgovora";
+      if(new Set(q.answers.map(a=>a.trim().toLowerCase())).size!==3) return "odgovori se ponavljaju";
+      return Number.isInteger(q.correct) && q.correct>=0 && q.correct<=2 ? null : "„correct“ mora biti 0 (A), 1 (B) ili 2 (C)";
+    default:
+      return "nepoznata vrsta pitanja „" + q.type + "“";
   }
-  if(q.type!=null) return "nepoznata vrsta pitanja „" + q.type + "“";
-  if(!Array.isArray(q.answers) || q.answers.length!==3 || !q.answers.every(a => typeof a==="string" && a.trim() && a.length<=150)) return "trebaju točno 3 neprazna odgovora";
-  if(new Set(q.answers.map(a=>a.trim().toLowerCase())).size!==3) return "odgovori se ponavljaju";
-  if(!Number.isInteger(q.correct) || q.correct<0 || q.correct>2) return "„correct“ mora biti 0 (A), 1 (B) ili 2 (C)";
-  return null;
 }
 
 function setType(){
@@ -63,7 +75,7 @@ function validate(text){
   const errs = [], seen = new Set(), dup = [];
   data.forEach((q,i) => {
     const b = check(q); if(b) errs.push("#" + (i+1) + ": " + b);
-    else { const key = q.question.trim().toLowerCase(); if(seen.has(key)) dup.push("#" + (i+1)); seen.add(key); }
+    else { const key = (q.question + "|" + (q.clues || q.answers || []).join("|")).trim().toLowerCase(); if(seen.has(key)) dup.push("#" + (i+1)); seen.add(key); }
   });
   if(errs.length) return {ok:false, text:"Pronađene greške – " + errs.slice(0,6).join("; ") + (errs.length>6 ? " …" : "")};
   const counts = {}; data.forEach(q => counts[q.category] = (counts[q.category]||0) + 1);

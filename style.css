@@ -111,3 +111,37 @@ ol li{margin:4px 0}
 .upis input.bad{border-color:var(--bad);background:color-mix(in srgb,var(--bad) 12%,var(--card))}
 .upis button{flex:none;padding:0 18px;border:0;border-radius:10px;background:var(--navy);color:#fff;font-weight:600}
 .upis button:disabled{opacity:.5;cursor:default}
+
+/* ===== pozadine s hrvatskim motivima ===== */
+.scene{position:fixed;inset:0;z-index:-1;overflow:hidden;background:var(--bg)}
+.scene .layer{position:absolute;inset:0;background-size:cover;background-position:center;opacity:0;transition:opacity 1.6s ease}
+.scene .layer.on{opacity:1}
+.scene .veil{position:absolute;inset:0;background:linear-gradient(180deg,color-mix(in srgb,var(--bg) 10%,transparent) 0%,color-mix(in srgb,var(--bg) 35%,transparent) 30%,color-mix(in srgb,var(--bg) 78%,transparent) 60%,color-mix(in srgb,var(--bg) 92%,transparent) 100%)}
+.scene-cap{position:fixed;right:12px;bottom:calc(10px + env(safe-area-inset-bottom,0px));margin:0;padding:5px 11px;border-radius:99px;font-size:.78rem;color:var(--text);background:color-mix(in srgb,var(--card) 80%,transparent);border:1px solid var(--line);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);box-shadow:var(--shadow);pointer-events:none;z-index:1}
+.glass{background:color-mix(in srgb,var(--card) 82%,transparent);border:1px solid color-mix(in srgb,var(--line) 80%,transparent);border-radius:14px;backdrop-filter:blur(10px) saturate(1.1);-webkit-backdrop-filter:blur(10px) saturate(1.1);box-shadow:var(--shadow)}
+.pad{padding:14px 18px}
+.top{padding:22px 22px 18px;margin:10vh 0 18px}
+.top .sub{margin:0}
+.tag{font-family:var(--serif);font-style:italic;font-size:1.1rem;color:var(--red);margin:0 0 8px}
+h2 span{background:color-mix(in srgb,var(--card) 85%,transparent);padding:4px 12px;border-radius:99px;border:1px solid var(--line);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px)}
+.cat{background:color-mix(in srgb,var(--card) 88%,transparent);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px)}
+.card{background:color-mix(in srgb,var(--card) 94%,transparent);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px)}
+#game,#end{margin-top:6vh}
+
+/* ===== novi formati ===== */
+.qhint{display:inline-block;margin:0 0 10px;padding:4px 10px;border-radius:99px;font-size:.82rem;font-weight:600;letter-spacing:.01em;color:var(--red);background:color-mix(in srgb,var(--red) 9%,var(--card));border:1px solid color-mix(in srgb,var(--red) 25%,var(--line))}
+.tf{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.tf .opt{text-align:center;font-family:var(--serif);font-size:1.15rem;font-weight:600;padding:18px 10px}
+.grid4{display:grid;grid-template-columns:1fr 1fr;gap:0 10px}
+.clues{margin:14px 0 0;padding-left:26px}
+.clues li{margin:6px 0;padding:8px 12px;background:var(--bg);border-radius:8px;border-left:3px solid var(--navy);animation:fadein .35s ease}
+.ghost.small{padding:9px;font-size:.92rem}
+.ghost:disabled{opacity:.45;cursor:default}
+@keyframes fadein{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:none}}
+@keyframes shake{0%,100%{transform:none}25%{transform:translateX(-6px)}75%{transform:translateX(6px)}}
+.shake{animation:shake .3s ease;border-color:var(--bad)!important}
+@media (max-width:380px){.grid4{grid-template-columns:1fr}}
+.top{margin-top:24vh}
+.scene .layer{background-position:center 35%}
+.scene .veil{background:linear-gradient(180deg,transparent 0%,transparent 18%,color-mix(in srgb,var(--bg) 40%,transparent) 38%,color-mix(in srgb,var(--bg) 80%,transparent) 62%,color-mix(in srgb,var(--bg) 92%,transparent) 100%)}
+@media (min-width:700px){.top{margin-top:30vh}}
