@@ -215,3 +215,7 @@ h2 span{background:color-mix(in srgb,var(--card) 85%,transparent);padding:4px 12
 .last{padding-left:22px;font-size:.9rem}
 .ghost.danger{color:var(--bad);border-color:color-mix(in srgb,var(--bad) 40%,var(--line))}
 #saveNote{margin:8px 0 0}
+.foot{display:flex;flex-wrap:wrap;justify-content:center;gap:6px 10px;margin:28px 0 40px;padding:12px 16px;font-size:.88rem;text-align:center}
+.foot a{color:var(--text);text-decoration:none}
+.foot a:hover{text-decoration:underline}
+.foot span{color:var(--muted)}
