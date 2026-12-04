@@ -3,11 +3,16 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; connect-src 'self'; img-src 'self' data:; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; connect-src 'self'; img-src 'self' data:; manifest-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'none'">
 <meta name="referrer" content="no-referrer">
 <meta name="theme-color" content="#1e2a5e">
 <title>Kvizona – kvizovi</title>
 <link rel="stylesheet" href="style.css">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Kvizona">
 </head>
 <body>
 <div class="scene" aria-hidden="true"><div class="layer" id="bgA"></div><div class="layer" id="bgB"></div><div class="veil"></div></div>
@@ -17,10 +22,13 @@
       <h1>Kvizona</h1>
       <p class="tag">Svaki dan nauči nešto novo.</p>
       <p class="sub">Odaberi kategoriju i provjeri što znaš. Čekaju te klasična pitanja, pet tragova, uljezi i rušenje mitova.</p>
+      <p class="streak hidden" id="streak"></p>
+      <button class="ghost small hidden" id="installBtn" type="button">📲 Instaliraj Kvizonu na mobitel</button>
     </header>
     <p class="sub glass pad" id="loading">Učitavam pitanja…</p>
     <p class="err glass pad hidden" id="loadErr">Pitanja se trenutačno ne mogu učitati. Pokušaj ponovno za minutu.</p>
     <div id="menu" class="hidden">
+      <button class="daily" id="dailyBtn" type="button"></button>
       <button class="hero" id="mixBtn" type="button"><b>🎲 Miks kategorija</b><span>10 nasumičnih pitanja iz svih područja</span></button>
       <h2><span>Kategorije</span></h2>
       <div class="grid" id="cats"></div>
@@ -45,7 +53,10 @@
     <p class="sub" id="endCat"></p>
     <div class="big" id="final"></div>
     <p id="msg"></p>
-    <button class="primary" id="again" type="button">Igraj ponovno</button>
+    <button class="primary" id="shareBtn" type="button">📤 Podijeli rezultat</button>
+    <p class="okmsg hidden" id="shareMsg"></p>
+    <details class="review"><summary>Pregled odgovora</summary><ol id="review"></ol></details>
+    <button class="ghost" id="again" type="button">Igraj ponovno</button>
     <button class="ghost" id="homeBtn" type="button">Početna</button>
   </section>
 </main>
