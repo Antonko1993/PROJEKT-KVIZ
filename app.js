@@ -103,7 +103,7 @@ function buildMenu(){
   Object.keys(CATS).forEach(k=>tile($("cats"),k,CATS[k]));
   Object.keys(SCHOOL).forEach(k=>tile($("school"),k,SCHOOL[k]));
 }
-function show(id){clearInterval(timer);["home","game","end"].forEach(s=>$(s).classList.toggle("hidden",s!==id));window.scrollTo(0,0);}
+function show(id){clearInterval(timer);["home","game","end","account"].forEach(s=>$(s).classList.toggle("hidden",s!==id));window.scrollTo(0,0);}
 
 // Pamti odigrana pitanja u ovom pregledniku.
 const SEEN_KEY = "kvizona_seen2";
@@ -352,6 +352,12 @@ function next(){
     const title = isDaily ? "Dnevni izazov " + pretty(today()) : curName.replace(/^\S+\s/,"");
     lastShare = "Kvizona 🇭🇷 · " + title + "\n" + score + "/" + max + (streak>1 ? " · 🔥" + streak : "") + "\n" + grid + "\n" + location.origin + location.pathname.replace(/index\.html$/,"");
     if(isDaily) store("kvizona_daily", {date: today(), score, text: lastShare});
+    if(window.KvizonaAccount) window.KvizonaAccount.saveResult({
+      day: today(), mode: isDaily ? "dnevni" : lastKey==="mix" ? "miks" : "kategorija",
+      category: isDaily || lastKey==="mix" ? "mix" : lastKey, score, max,
+      correct: run.filter(r => r.res && r.res.ok).length, total: run.length,
+      answers: run.map(r => ({c: r.cat, ok: !!(r.res && r.res.ok)}))
+    });
     $("again").textContent = isDaily ? "🎲 Igraj miks" : "Igraj ponovno";
     drawReview(); $("shareMsg").classList.add("hidden");
     drawDaily(); drawStreak();

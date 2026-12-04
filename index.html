@@ -23,6 +23,7 @@
       <p class="tag">Svaki dan nauči nešto novo.</p>
       <p class="sub">Odaberi kategoriju i provjeri što znaš. Čekaju te klasična pitanja, pet tragova, uljezi i rušenje mitova.</p>
       <p class="streak hidden" id="streak"></p>
+      <button class="ghost small hidden" id="accBtn" type="button">👤 Prijava</button>
       <button class="ghost small hidden" id="installBtn" type="button">📲 Instaliraj Kvizonu na mobitel</button>
     </header>
     <p class="sub glass pad" id="loading">Učitavam pitanja…</p>
@@ -64,10 +65,52 @@
     <button class="primary hidden" id="next" type="button">Dalje</button>
   </section>
 
+  <section id="account" class="card hidden">
+    <button class="back" id="accBack" type="button">← Natrag</button>
+    <div id="accAuth">
+      <div class="tabs" id="accTabs">
+        <button type="button" data-a="login" class="on">Prijava</button>
+        <button type="button" data-a="reg">Novi račun</button>
+      </div>
+      <form id="loginF" autocomplete="on">
+        <label for="lEmail">E-mail</label><input id="lEmail" type="email" autocomplete="username" required>
+        <label for="lPass">Lozinka</label><input id="lPass" type="password" autocomplete="current-password" required>
+        <button class="primary" type="submit">Prijavi se</button>
+        <p class="hidden" id="loginMsg"></p>
+      </form>
+      <form id="regF" class="hidden" autocomplete="on">
+        <label for="rNick">Nadimak (vidljiv drugima, 3–20 znakova)</label><input id="rNick" maxlength="20" autocomplete="nickname" required>
+        <label for="rEmail">E-mail</label><input id="rEmail" type="email" autocomplete="username" required>
+        <label for="rPass">Lozinka (najmanje 8 znakova)</label><input id="rPass" type="password" minlength="8" autocomplete="new-password" required>
+        <label class="inline"><input type="checkbox" id="rAge" required> Imam 16 ili više godina.</label>
+        <label class="inline"><input type="checkbox" id="rPriv" required> Pročitao/la sam <a href="privatnost.html" target="_blank" rel="noopener">pravila privatnosti</a>.</label>
+        <button class="primary" type="submit">Napravi račun</button>
+        <p class="hidden" id="regMsg"></p>
+      </form>
+    </div>
+    <form id="nickF" class="hidden">
+      <h2 class="h0">Odaberi nadimak</h2>
+      <label for="nNick">Nadimak (3–20 znakova)</label><input id="nNick" maxlength="20" required>
+      <label class="inline"><input type="checkbox" id="nAge" required> Imam 16 ili više godina.</label>
+      <button class="primary" type="submit">Spremi</button>
+      <p class="hidden" id="nickMsg"></p>
+    </form>
+    <div id="accProfile" class="hidden">
+      <h2 class="h0" id="pTitle"></h2>
+      <p class="sub" id="pInfo"></p>
+      <div id="pStats"></div>
+      <button class="ghost" type="button" id="logoutBtn">Odjava</button>
+      <button class="ghost danger" type="button" id="delBtn">Obriši moj račun i sve podatke</button>
+      <p class="hidden" id="pMsg"></p>
+      <p class="sub"><a href="privatnost.html">Pravila privatnosti</a></p>
+    </div>
+  </section>
+
   <section id="end" class="card center hidden">
     <p class="sub" id="endCat"></p>
     <div class="big" id="final"></div>
     <p id="msg"></p>
+    <p class="hint hidden" id="saveNote"></p>
     <button class="primary" id="shareBtn" type="button">📤 Podijeli rezultat</button>
     <p class="okmsg hidden" id="shareMsg"></p>
     <details class="review"><summary>Pregled odgovora</summary><ol id="review"></ol></details>
@@ -79,6 +122,7 @@
 <script src="config.js"></script>
 <script src="categories.js"></script>
 <script src="scenes.js"></script>
+<script src="account.js"></script>
 <script src="app.js"></script>
 </body>
 </html>
