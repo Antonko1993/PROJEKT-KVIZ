@@ -1,0 +1,111 @@
+<!DOCTYPE html>
+<html lang="hr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; connect-src https://*.supabase.co; img-src 'self' data:; base-uri 'none'; form-action 'none'">
+<meta name="referrer" content="no-referrer">
+<meta name="robots" content="noindex,nofollow">
+<title>Kvizona – administracija</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body class="adm">
+<main>
+  <h1>Kvizona · admin</h1>
+  <p class="sub"><a href="./">← Na kviz</a></p>
+
+  <p class="err hidden" id="noCfg">U datoteci <b>config.js</b> nisu upisani podaci Supabase projekta.</p>
+
+  <section id="login" class="card">
+    <form id="loginForm" autocomplete="on">
+      <label for="email">E-mail</label>
+      <input id="email" type="email" autocomplete="username" required>
+      <label for="pass">Lozinka</label>
+      <input id="pass" type="password" autocomplete="current-password" required>
+      <button class="primary" type="submit">Prijava</button>
+      <p class="err hidden" id="loginErr"></p>
+    </form>
+  </section>
+
+  <section id="panel" class="hidden">
+    <div class="tabs" id="tabs">
+      <button type="button" data-t="prijave" class="on">⚠️ Prijave <span id="repCount"></span></button>
+      <button type="button" data-t="pitanja">📚 Pitanja</button>
+      <button type="button" data-t="novo">➕ Novo</button>
+      <button type="button" data-t="uvoz">⇅ Uvoz/izvoz</button>
+    </div>
+
+    <div id="t-prijave">
+      <label class="inline"><input type="checkbox" id="showSolved"> Prikaži i riješene</label>
+      <p class="sub" id="repInfo"></p>
+      <div id="repList"></div>
+    </div>
+
+    <div id="t-pitanja" class="hidden">
+      <div class="filters">
+        <input id="qSearch" type="search" placeholder="Traži u tekstu pitanja…">
+        <select id="qCat"><option value="">Sve kategorije</option></select>
+        <select id="qStatus"><option value="">Svi statusi</option><option value="approved">Odobrena</option><option value="draft">Nacrti</option><option value="rejected">Odbijena</option></select>
+        <button class="primary small" type="button" id="qGo">Traži</button>
+      </div>
+      <p class="sub" id="qInfo"></p>
+      <div id="qList"></div>
+    </div>
+
+    <div id="t-novo" class="hidden">
+      <div class="card">
+        <h2 class="h0" id="edTitle">Novo pitanje</h2>
+        <form id="edForm">
+          <div class="two">
+            <div><label for="fCat">Kategorija</label><select id="fCat"></select></div>
+            <div><label for="fStatus">Status</label><select id="fStatus"><option value="approved">Odobreno (odmah u igri)</option><option value="draft">Nacrt</option><option value="rejected">Odbijeno</option></select></div>
+          </div>
+          <label for="fType">Vrsta pitanja</label>
+          <select id="fType">
+            <option value="abc">A/B/C – tri ponuđena odgovora</option>
+            <option value="upis">Upisivanje odgovora</option>
+            <option value="istina">Istina ili mit</option>
+            <option value="uljez">Uljez – četiri pojma</option>
+            <option value="tragovi">Pet tragova</option>
+          </select>
+          <label for="fQ" id="lQ">Pitanje</label>
+          <textarea id="fQ" rows="2" maxlength="400" required></textarea>
+          <div id="boxClues"><label for="fClues">Tragovi (svaki u svom retku, od najtežeg prema najlakšem)</label><textarea id="fClues" rows="5"></textarea></div>
+          <div id="boxAns"><label for="fAns" id="lAns">Odgovori</label><textarea id="fAns" rows="4"></textarea></div>
+          <div id="boxCorrect"><label for="fCorrect" id="lCorrect">Redni broj točnog odgovora</label><input id="fCorrect" type="number" min="1" max="4" value="1"></div>
+          <div id="boxTruth"><label for="fTruth">Je li tvrdnja točna?</label><select id="fTruth"><option value="true">Istina</option><option value="false">Mit</option></select></div>
+          <label for="fE">Objašnjenje (prikazuje se nakon odgovora)</label>
+          <input id="fE" maxlength="400">
+          <label for="fLabel">Oznaka iznad pitanja (nije obavezno, npr. „🗣️ Zavičajna riječ“)</label>
+          <input id="fLabel" maxlength="40">
+          <button class="primary" type="submit" id="edSave">Spremi pitanje</button>
+          <button class="ghost hidden" type="button" id="edCancel">Odustani</button>
+          <p class="hidden" id="edMsg"></p>
+        </form>
+      </div>
+    </div>
+
+    <div id="t-uvoz" class="hidden">
+      <div class="card">
+        <h2 class="h0">Uvoz iz pitanja.json</h2>
+        <p class="sub">Odaberi datoteku <b>pitanja.json</b>. Pitanja koja su već u bazi preskočit će se, pa je uvoz siguran i ako ga ponoviš.</p>
+        <input type="file" id="impFile" accept=".json,application/json">
+        <button class="primary" type="button" id="impBtn" disabled>Uvezi kao odobrena</button>
+        <p class="hidden" id="impMsg"></p>
+      </div>
+      <div class="card mt">
+        <h2 class="h0">Izvoz u pitanja.json</h2>
+        <p class="sub">Preuzmi sva odobrena pitanja iz baze. Tu datoteku možeš staviti na GitHub kao rezervnu kopiju; kviz je koristi ako baza nije dostupna.</p>
+        <button class="primary" type="button" id="expBtn">Preuzmi pitanja.json</button>
+        <p class="hidden" id="expMsg"></p>
+      </div>
+    </div>
+
+    <button class="ghost" type="button" id="logout">Odjava</button>
+  </section>
+</main>
+<script src="config.js"></script>
+<script src="categories.js"></script>
+<script src="admin.js"></script>
+</body>
+</html>

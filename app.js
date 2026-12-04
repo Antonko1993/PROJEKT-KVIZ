@@ -1,6 +1,9 @@
 "use strict";
 (() => {
 const CATS = window.KVIZONA_CATS, SCHOOL = window.KVIZONA_SCHOOL;
+const CFG = window.KVIZONA || {};
+const REMOTE = /^https:\/\/[a-z0-9-]+\.supabase\.co$/.test(String(CFG.url||"").replace(/\/$/,"")) && String(CFG.anonKey||"").length > 20;
+const API = REMOTE ? String(CFG.url).replace(/\/$/,"") : "";
 const MIX_SIZE = 10, ROUND_MAX = 10;
 const TIMES = {abc:15, upis:25, istina:12, uljez:20, tragovi:40};
 const CLUE_EVERY = 8;                 // sekundi do sljedećeg traga
@@ -59,11 +62,28 @@ function matches(input, accepted){
   return accepted.some(a => { const y = norm(a); return x===y || (y.length>=5 && !/^\d+$/.test(y) && dist(x,y)<=1); });
 }
 
+async function loadRemote(){
+  const out = [];
+  for(let from = 0; from < 50000; from += 1000){
+    const res = await fetch(API + "/rest/v1/questions?select=category,data&status=eq.approved&order=id&offset=" + from + "&limit=1000",
+      {headers:{apikey: CFG.anonKey}, referrerPolicy:"no-referrer", cache:"no-cache"});
+    if(!res.ok) throw new Error("Supabase HTTP " + res.status);
+    const page = await res.json();
+    page.forEach(r => { if(r && r.data && typeof r.data==="object") out.push(Object.assign({}, r.data, {category: r.category})); });
+    if(page.length < 1000) break;
+  }
+  return out;
+}
+async function loadLocal(){
+  const res = await fetch("pitanja.json",{cache:"no-cache"});
+  if(!res.ok) throw new Error("HTTP "+res.status);
+  return res.json();
+}
 async function load(){
   try{
-    const res = await fetch("pitanja.json",{cache:"no-cache"});
-    if(!res.ok) throw new Error("HTTP "+res.status);
-    const rows = await res.json();
+    let rows = null;
+    if(REMOTE){ try{ rows = await loadRemote(); if(!rows.length) rows = null; }catch(e){ console.warn("Baza nedostupna, koristim pitanja.json", e); } }
+    if(!rows) rows = await loadLocal();
     rows.filter(valid).forEach(q=>(POOL[q.category] ||= []).push(q));
     buildMenu(); drawDaily(); drawStreak();
     $("loading").classList.add("hidden"); $("menu").classList.remove("hidden");
@@ -101,7 +121,7 @@ function pick(set,size){
   return chosen;
 }
 function prep(q, rnd){
-  const base = {type:q.type||"abc", cat:q.category, q:q.question, e:q.explanation||"", label:q.label||""};
+  const base = {src:q, type:q.type||"abc", cat:q.category, q:q.question, e:q.explanation||"", label:q.label||""};
   switch(base.type){
     case "upis":    return Object.assign(base,{accept:q.answers});
     case "istina":  return Object.assign(base,{truth:q.correct});
@@ -165,7 +185,7 @@ function render(){
   const hint = cur.label || HINTS[cur.type] || "";
   $("qhint").textContent = hint; $("qhint").classList.toggle("hidden", !hint);
   $("question").textContent = cur.q;
-  $("expl").classList.add("hidden"); $("next").classList.add("hidden");
+  $("expl").classList.add("hidden"); $("next").classList.add("hidden"); $("reportBox").classList.add("hidden");
   const box = $("options"); box.replaceChildren(); box.className = "";
   limit = Math.max(TIMES[cur.type] || TIMES.abc, SLOW_CATS[cur.cat] || 0);
 
@@ -225,7 +245,47 @@ function tick(){
   $("tbar").firstElementChild.style.width = (left/limit*100) + "%";
   $("tbar").classList.toggle("low", left<=5);
 }
+// ----- prijava netočnog pitanja -----
+const REASONS = [["netocno","Netočan odgovor"],["nejasno","Nejasno pitanje"],["pravopis","Pravopisna greška"],["drugo","Nešto drugo"]];
+const reported = new Set();
+function reportsToday(){ const r = store("kvizona_reports"); return r && r.date===today() ? r.n : 0; }
+function drawReport(cur){
+  const box = $("reportBox"); box.replaceChildren();
+  if(!REMOTE){ box.classList.add("hidden"); return; }
+  box.classList.remove("hidden");
+  const key = qkey(cur.src);
+  if(reported.has(key)){ box.append(el("p","okmsg","Hvala, prijava za ovo pitanje je poslana.")); return; }
+  const open = el("button","linkbtn","⚠️ Prijavi grešku u pitanju"); open.type = "button";
+  box.append(open);
+  open.addEventListener("click", () => {
+    open.remove();
+    let reason = "";
+    const row = el("div","reasons");
+    REASONS.forEach(([v,t]) => { const b = el("button","chip",t); b.type = "button";
+      b.addEventListener("click", () => { reason = v; [...row.children].forEach(c => c.classList.toggle("on", c===b)); send.disabled = false; });
+      row.append(b); });
+    const txt = el("textarea"); txt.maxLength = 300; txt.placeholder = "Po želji: što nije u redu? (najviše 300 znakova)"; txt.rows = 2;
+    const send = el("button","primary small","Pošalji prijavu"); send.type = "button"; send.disabled = true;
+    const msg = el("p","hint","");
+    send.addEventListener("click", async () => {
+      if(!reason) return;
+      if(reportsToday() >= 20){ msg.textContent = "Danas si poslao puno prijava. Hvala! Pokušaj ponovno sutra."; return; }
+      send.disabled = true; msg.textContent = "Šaljem…";
+      try{
+        const res = await fetch(API + "/rest/v1/reports", {method:"POST", referrerPolicy:"no-referrer",
+          headers:{apikey: CFG.anonKey, "Content-Type":"application/json", Prefer:"return=minimal"},
+          body: JSON.stringify({category: cur.cat, question: String(cur.q + (cur.clues ? " | " + cur.clues[0] : "")).slice(0,500),
+                                snapshot: cur.src, reason, comment: txt.value.trim().slice(0,300) || null})});
+        if(!res.ok) throw new Error("HTTP " + res.status);
+        reported.add(key); store("kvizona_reports", {date: today(), n: reportsToday() + 1});
+        box.replaceChildren(el("p","okmsg","Hvala! Prijava je poslana i pregledat ćemo je."));
+      }catch(e){ msg.textContent = "Prijava trenutačno nije uspjela. Pokušaj ponovno."; send.disabled = false; }
+    });
+    box.append(el("p","hint","Što nije u redu s ovim pitanjem?"), row, txt, send, msg);
+  });
+}
 function finish(note, cur){
+  drawReport(cur);
   $("score").textContent = "Bodovi: " + score;
   const text = (note + cur.e).trim();
   $("expl").textContent = text; $("expl").classList.toggle("hidden", !text);

@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; connect-src 'self'; img-src 'self' data:; manifest-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; connect-src 'self' https://*.supabase.co; img-src 'self' data:; manifest-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'none'">
 <meta name="referrer" content="no-referrer">
 <meta name="theme-color" content="#1e2a5e">
 <title>Kvizona – kvizovi</title>
@@ -60,6 +60,7 @@
     <p class="q" id="question"></p>
     <div id="options"></div>
     <p class="expl hidden" id="expl"></p>
+    <div class="report hidden" id="reportBox"></div>
     <button class="primary hidden" id="next" type="button">Dalje</button>
   </section>
 
@@ -75,6 +76,7 @@
   </section>
 </main>
 <p class="scene-cap" id="sceneCap" aria-live="off"></p>
+<script src="config.js"></script>
 <script src="categories.js"></script>
 <script src="scenes.js"></script>
 <script src="app.js"></script>

@@ -164,3 +164,36 @@ h2 span{background:color-mix(in srgb,var(--card) 85%,transparent);padding:4px 12
 .rv.bad{border-left-color:var(--bad)}
 .rvq{margin:0 0 4px;font-weight:600}
 .rvsmall{margin:2px 0 0;font-size:.88rem;color:var(--muted)}
+.install{display:flex;gap:18px;align-items:flex-start}
+.install img{flex:none;width:150px;height:150px;border-radius:10px;background:#fff;border:1px solid var(--line)}
+.install p{margin:0 0 8px}
+.install details summary{cursor:pointer;font-weight:600;color:var(--accent);margin:6px 0}
+.install details p{font-size:.92rem}
+@media (max-width:420px){.install{flex-direction:column;align-items:center;text-align:center}}
+
+/* ===== prijava greške ===== */
+.report{margin-top:12px;padding:10px 12px;border:1px dashed var(--line);border-radius:10px}
+.report textarea{min-height:0;margin:8px 0 0;font-family:inherit;font-size:.92rem}
+.report .hint{margin:6px 0 0}
+.linkbtn{background:none;border:0;padding:2px 0;color:var(--muted);font-size:.9rem;text-decoration:underline;text-underline-offset:3px}
+.linkbtn:hover{color:var(--red)}
+.reasons{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.chip{padding:7px 11px;border-radius:99px;border:1px solid var(--line);background:var(--card);font-size:.88rem}
+.chip.on{background:var(--navy);border-color:var(--navy);color:#fff}
+.primary.small{margin-top:8px;padding:10px;font-size:.95rem}
+.primary:disabled{opacity:.5;cursor:default}
+
+/* ===== admin ===== */
+.adm main{max-width:760px}
+.adm .tabs{flex-wrap:wrap}
+.adm .tabs button{flex:1 1 auto;min-width:120px}
+.filters{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.filters input{flex:2 1 220px}
+.filters select{flex:1 1 150px;width:auto}
+.filters .primary.small{margin:0;width:auto;padding:10px 18px}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+@media (max-width:520px){.two{grid-template-columns:1fr}}
+.inline{display:flex;gap:8px;align-items:center;color:var(--text);margin:0 0 8px}
+.inline input{width:auto}
+.item.faded{opacity:.6}
+.adm textarea{font-family:inherit;font-size:.95rem;min-height:0}
