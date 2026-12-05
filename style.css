@@ -319,3 +319,4 @@ a.hero{display:block;text-decoration:none;margin:12px 0 8px}
 @keyframes fall{to{transform:translate(30px,105vh)}}
 @media (prefers-reduced-motion:reduce){.snow{display:none}}
 main{position:relative;z-index:2}
+.flagsprite{width:205px;height:154px;background-image:url("zastave.png");background-repeat:no-repeat;filter:drop-shadow(0 4px 10px rgba(0,0,0,.18))}

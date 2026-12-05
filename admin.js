@@ -201,7 +201,7 @@ function check(q, cat){
     case "slike": case "prebroji": case "sat": case "zastava": case "karta":
       if(!strs(q.answers, 2, 4)) return "trebaju 2–4 ponuđena odgovora (answers)";
       if(!(Number.isInteger(q.correct) && q.correct >= 0 && q.correct < q.answers.length)) return "correct mora biti redni broj od 0";
-      if(q.type === "zastava" && !(q.flag && Array.isArray(q.flag.stripes) && q.flag.stripes.length >= 1 && q.flag.stripes.length <= 5 && q.flag.stripes.every(c => /^#[0-9a-f]{3,6}$/i.test(c)))) return "flag treba stripes, npr. {\"stripes\":[\"#f00\",\"#fff\"],\"dir\":\"h\"}";
+      if(q.type === "zastava" && !(q.img && /^[a-z]{2}$/.test(q.img)) && !(q.flag && Array.isArray(q.flag.stripes) && q.flag.stripes.length >= 1 && q.flag.stripes.length <= 5 && q.flag.stripes.every(c => /^#[0-9a-f]{3,6}$/i.test(c)))) return "flag treba stripes, npr. {\"stripes\":[\"#f00\",\"#fff\"],\"dir\":\"h\"}";
       if(q.type === "karta" && !(Array.isArray(q.mark) && q.mark.length === 2 && q.mark.every(Number.isFinite))) return "mark treba [geografska širina, dužina], npr. [45.81, 15.98]";
       if(q.type === "sat" && !(Number.isInteger(q.h) && q.h >= 1 && q.h <= 12 && Number.isInteger(q.m) && q.m >= 0 && q.m < 60)) return "sat treba h (1–12) i m (0–59)";
       if(q.type === "prebroji" && !(Array.isArray(q.items) && q.items.length >= 1 && q.items.length <= 4 && q.items.every(x => Array.isArray(x) && typeof x[0] === "string" && Number.isInteger(x[1]) && x[1] >= 1 && x[1] <= 15))) return "items mora biti npr. [[\"🍎\",5],[\"🍐\",3]]";

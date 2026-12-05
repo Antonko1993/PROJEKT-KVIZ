@@ -52,7 +52,7 @@ function valid(q, anyCat){
     case "prebroji": {
       if(!strs(q.answers,2,4) || !Number.isInteger(q.correct) || q.correct<0 || q.correct>=q.answers.length) return false;
       if(q.type==="sat") return Number.isInteger(q.h) && q.h>=1 && q.h<=12 && Number.isInteger(q.m) && q.m>=0 && q.m<60;
-      if(q.type==="zastava") return validFlag(q.flag);
+      if(q.type==="zastava") return q.img ? /^[a-z]{2}$/.test(q.img) : validFlag(q.flag);
       if(q.type==="karta") return Array.isArray(q.mark) && q.mark.length===2 && q.mark.every(Number.isFinite);
       if(q.type==="prebroji") return Array.isArray(q.items) && q.items.length>=1 && q.items.length<=4 &&
         q.items.every(x => Array.isArray(x) && isStr(x[0]) && Number.isInteger(x[1]) && x[1]>=1 && x[1]<=15);
@@ -176,7 +176,7 @@ function prep(q, rnd){
     case "uljez":   return Object.assign(base,{opts:shuffle(q.answers.map((t,i)=>({t,ok:i===q.correct})), rnd)});
     case "tragovi": return Object.assign(base,{clues:q.clues, accept:q.answers, shown:1});
     case "slike": case "sat": case "prebroji": case "zastava": case "karta":
-      return Object.assign(base,{opts:shuffle(q.answers.map((t,i)=>({t,ok:i===q.correct})), rnd), show:q.show, sjena:!!q.sjena, h:q.h, m:q.m, flag:q.flag, mark:q.mark,
+      return Object.assign(base,{opts:shuffle(q.answers.map((t,i)=>({t,ok:i===q.correct})), rnd), show:q.show, sjena:!!q.sjena, h:q.h, m:q.m, flag:q.flag, img:q.img, mark:q.mark,
         pics: q.items ? shuffle(q.items.flatMap(([e,n]) => Array(n).fill(e)), rnd) : null});
     case "redom":   return Object.assign(base,{items:q.items, mixed:shuffle(q.items, rnd), pos:0, miss:0});
     case "spoji":   return Object.assign(base,{pairs:q.pairs, left:shuffle(q.pairs.map(p=>p[0]), rnd), right:shuffle(q.pairs.map(p=>p[1]), rnd), done:0, miss:0});
@@ -294,9 +294,20 @@ function mapSvg(mark, answers){
   s.append(svgEl("text", {x:W-24, y:28, "font-size":13, "font-weight":700, fill:"#1e2a5e", "font-family":"system-ui,sans-serif"}, "S"), svgEl("path", {d:"M"+(W-20)+" 34 l-6 14 h12 z", fill:"#1e2a5e"}));
   return s;
 }
+// Sve zastave su u jednoj slici (zastave.png), 16 u retku, polje 128×96.
+const FLAG_CODES = "ad,ae,af,ag,al,am,ao,ar,at,au,az,ba,bb,bd,be,bf,bg,bh,bi,bj,bn,bo,br,bs,bt,bw,by,bz,ca,cd,cf,cg,ch,ci,cl,cm,cn,co,cr,cu,cv,cy,cz,de,dj,dk,dm,do,dz,ec,ee,eg,er,es,et,fi,fj,fm,fr,ga,gb,gd,ge,gh,gm,gn,gq,gr,gt,gw,gy,hn,hr,ht,hu,id,ie,il,in,iq,ir,is,it,jm,jo,jp,ke,kg,kh,ki,km,kn,kp,kr,kw,kz,la,lb,lc,li,lk,lr,ls,lt,lu,lv,ly,ma,mc,md,me,mg,mh,mk,ml,mm,mn,mr,mt,mu,mv,mw,mx,my,mz,na,ne,ng,ni,nl,no,np,nr,nz,om,pa,pe,pg,ph,pk,pl,ps,pt,pw,py,qa,ro,rs,ru,rw,sa,sb,sc,sd,se,sg,si,sk,sl,sm,sn,so,sr,ss,st,sv,sy,sz,td,tg,th,tj,tl,tm,tn,to,tr,tt,tv,tw,tz,ua,ug,us,uy,uz,va,vc,ve,vn,vu,ws,xk,ye,za,zm,zw".split(",");
+function flagSprite(code){
+  const i = FLAG_CODES.indexOf(code), d = el("div","flagsprite");
+  d.setAttribute("role","img"); d.setAttribute("aria-label","Zastava");
+  if(i < 0) return d;
+  const k = 1.6;
+  d.style.backgroundSize = (16*128*k) + "px auto";
+  d.style.backgroundPosition = (-(i%16)*128*k) + "px " + (-Math.floor(i/16)*96*k) + "px";
+  return d;
+}
 function visual(cur){
   if(cur.type==="sat") return clockSvg(cur.h, cur.m);
-  if(cur.type==="zastava") return flagSvg(cur.flag);
+  if(cur.type==="zastava"){ if(cur.img) return flagSprite(cur.img); return flagSvg(cur.flag); }
   if(cur.type==="karta") return mapSvg(cur.mark, cur.opts.map(o => o.t));
   if(cur.pics){ const g = el("div","pics"); cur.pics.forEach(e => g.append(el("span",null,e))); return g; }
   if(cur.show) return el("div", "show" + (cur.sjena ? " sjena" : ""), cur.show);
