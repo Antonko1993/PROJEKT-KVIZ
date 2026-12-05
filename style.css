@@ -63,7 +63,8 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
 .opt.ok{border-color:var(--ok);background:color-mix(in srgb,var(--ok) 14%,var(--card))}
 .opt.bad{border-color:var(--bad);background:color-mix(in srgb,var(--bad) 12%,var(--card))}
 .opt:disabled{cursor:default}
-.expl{margin:16px 0 0;padding:12px 14px;border-left:3px solid var(--red);background:var(--bg);border-radius:0 8px 8px 0;font-size:.95rem}
+.expl{position:relative;margin:16px 0 0;padding:14px 16px 14px 60px;border:1px solid color-mix(in srgb,#f4b740 55%,var(--line));background:color-mix(in srgb,#f4b740 14%,var(--card));border-radius:14px;font-size:1rem;line-height:1.5;color:var(--text);animation:fadein .35s ease}
+.expl::before{content:"💡";position:absolute;left:14px;top:12px;width:34px;height:34px;border-radius:50%;background:#f4b740;display:flex;align-items:center;justify-content:center;font-size:1.15rem;box-shadow:0 0 0 5px color-mix(in srgb,#f4b740 25%,transparent)}
 .primary{margin-top:20px;width:100%;padding:14px;border:0;border-radius:10px;background:var(--navy);color:#fff;font-weight:600;font-size:1rem;letter-spacing:.01em}
 .primary:hover{background:var(--navy2)}
 .ghost{margin-top:10px;width:100%;padding:12px;border:1px solid var(--line);border-radius:10px;background:transparent;font-size:1rem}
@@ -172,7 +173,9 @@ h2 span{background:color-mix(in srgb,var(--card) 85%,transparent);padding:4px 12
 @media (max-width:420px){.install{flex-direction:column;align-items:center;text-align:center}}
 
 /* ===== prijava greške ===== */
-.report{margin-top:12px;padding:10px 12px;border:1px dashed var(--line);border-radius:10px}
+.report{margin-top:6px;text-align:right}
+.report .linkbtn{font-size:.8rem;opacity:.75}
+.report.open{text-align:left;margin-top:12px;padding:10px 12px;border:1px dashed var(--line);border-radius:10px}
 .report textarea{min-height:0;margin:8px 0 0;font-family:inherit;font-size:.92rem}
 .report .hint{margin:6px 0 0}
 .linkbtn{background:none;border:0;padding:2px 0;color:var(--muted);font-size:.9rem;text-decoration:underline;text-underline-offset:3px}

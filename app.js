@@ -386,15 +386,15 @@ const REASONS = [["netocno","Netočan odgovor"],["nejasno","Nejasno pitanje"],["
 const reported = new Set();
 function reportsToday(){ const r = store("kvizona_reports"); return r && r.date===today() ? r.n : 0; }
 function drawReport(cur){
-  const box = $("reportBox"); box.replaceChildren();
+  const box = $("reportBox"); box.replaceChildren(); box.classList.remove("open");
   if(!REMOTE || isEvent){ box.classList.add("hidden"); return; }
   box.classList.remove("hidden");
   const key = qkey(cur.src);
   if(reported.has(key)){ box.append(el("p","okmsg","Hvala, prijava za ovo pitanje je poslana.")); return; }
-  const open = el("button","linkbtn","⚠️ Prijavi grešku u pitanju"); open.type = "button";
+  const open = el("button","linkbtn","⚠️ Prijavi grešku"); open.type = "button";
   box.append(open);
   open.addEventListener("click", () => {
-    open.remove();
+    open.remove(); box.classList.add("open");
     let reason = "";
     const row = el("div","reasons");
     REASONS.forEach(([v,t]) => { const b = el("button","chip",t); b.type = "button";
