@@ -10,5 +10,5 @@ window.KVIZONA_SCHOOL = {
 };
 // Teže kategorije za ljubitelje serijala (ne ulaze u dnevni izazov ni miks).
 window.KVIZONA_FAN = {
-  hp:{n:"Harry Potter",i:"⚡"}, tolkien:{n:"Tolkien · Gospodar prstenova",i:"💍"}
+  hp:{n:"Harry Potter",i:"⚡"}, tolkien:{n:"Tolkien · Gospodar prstenova",i:"💍"}, nogomet:{n:"Nogomet za znalce",i:"⚽"}
 };
