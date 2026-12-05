@@ -10,11 +10,15 @@ window.KVIZONA_SCHOOL = {
 };
 // Teže kategorije za ljubitelje serijala (ne ulaze u dnevni izazov ni miks).
 window.KVIZONA_FAN = {
-  hp:{n:"Harry Potter",i:"⚡"}, tolkien:{n:"Tolkien · Gospodar prstenova",i:"💍"}, nogomet:{n:"Nogomet",i:"⚽"}
+  hp:{n:"Harry Potter",i:"⚡"}, tolkien:{n:"Tolkien · Gospodar prstenova",i:"💍"}, nogomet:{n:"Nogomet",i:"⚽"},
+  domace:{n:"Domaće serije i filmovi",i:"📺"}, marvel:{n:"Marvel",i:"🦸"}, starwars:{n:"Ratovi zvijezda",i:"🌌"}, pokemon:{n:"Pokémon",i:"🎮"}
 };
 // Tematski kvizovi (blagdani, posebni datumi).
 window.KVIZONA_THEME = {
   bozic:{n:"Božić i Advent",i:"🎄"}
 };
 // Moj kraj: lokalne kategorije.
-window.KVIZONA_LOCAL = {};
+window.KVIZONA_LOCAL = {
+  zagreb:{n:"Zagreb",i:"🏙️"}, dalmacija:{n:"Dalmacija",i:"⛵"}, slavonija:{n:"Slavonija i Baranja",i:"🌾"},
+  istra:{n:"Istra i Kvarner",i:"⚓"}, zagorje:{n:"Zagorje i sjever",i:"🏰"}, lika:{n:"Lika i Gorski kotar",i:"🌲"}
+};

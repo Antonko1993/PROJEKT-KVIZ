@@ -10,7 +10,7 @@ const API = REMOTE ? String(CFG.url).replace(/\/$/,"") : "";
 const MIX_SIZE = 10, ROUND_MAX = 10;
 const TIMES = {abc:15, upis:25, istina:12, uljez:20, tragovi:40, slike:20, prebroji:25, sat:25, redom:30, spoji:40};
 const CLUE_EVERY = 8;                 // sekundi do sljedećeg traga
-const SLOW_CATS = {s12:30, s34:30, hp:22, tolkien:22, nogomet:20};   // mlađi razredi i teška fan pitanja imaju više vremena
+const SLOW_CATS = {s12:30, s34:30, hp:22, tolkien:22, nogomet:20, domace:20, marvel:20, starwars:20, pokemon:20};   // mlađi razredi i teška fan pitanja imaju više vremena
 const $ = id => document.getElementById(id);
 const POOL = {};
 // Kviz za događaj: index.html?k=KOD
