@@ -8,9 +8,9 @@ const CFG = window.KVIZONA || {};
 const REMOTE = /^https:\/\/[a-z0-9-]+\.supabase\.co$/.test(String(CFG.url||"").replace(/\/$/,"")) && String(CFG.anonKey||"").length > 20;
 const API = REMOTE ? String(CFG.url).replace(/\/$/,"") : "";
 const MIX_SIZE = 10, ROUND_MAX = 10;
-const TIMES = {abc:15, upis:25, istina:12, uljez:20, tragovi:40, slike:20, prebroji:25, sat:25, redom:30, spoji:40};
+const TIMES = {abc:15, upis:25, istina:12, uljez:20, tragovi:40, slike:20, prebroji:25, sat:25, redom:30, spoji:40, zastava:15, karta:20};
 const CLUE_EVERY = 8;                 // sekundi do sljedećeg traga
-const SLOW_CATS = {s12:30, s34:30, hp:22, tolkien:22, nogomet:20, domace:20, marvel:20, starwars:20, pokemon:20};   // mlađi razredi i teška fan pitanja imaju više vremena
+const SLOW_CATS = {s12:30, s34:30, hp:22, tolkien:22, nogomet:20, domace:20, marvel:20, starwars:20, pokemon:20, ww2:22};   // mlađi razredi i teška fan pitanja imaju više vremena
 const $ = id => document.getElementById(id);
 const POOL = {};
 // Kviz za događaj: index.html?k=KOD
@@ -47,9 +47,13 @@ function valid(q, anyCat){
     case "tragovi": return strs(q.clues,3,6) && strs(q.answers,1,10);
     case "slike":
     case "sat":
+    case "zastava":
+    case "karta":
     case "prebroji": {
       if(!strs(q.answers,2,4) || !Number.isInteger(q.correct) || q.correct<0 || q.correct>=q.answers.length) return false;
       if(q.type==="sat") return Number.isInteger(q.h) && q.h>=1 && q.h<=12 && Number.isInteger(q.m) && q.m>=0 && q.m<60;
+      if(q.type==="zastava") return validFlag(q.flag);
+      if(q.type==="karta") return Array.isArray(q.mark) && q.mark.length===2 && q.mark.every(Number.isFinite);
       if(q.type==="prebroji") return Array.isArray(q.items) && q.items.length>=1 && q.items.length<=4 &&
         q.items.every(x => Array.isArray(x) && isStr(x[0]) && Number.isInteger(x[1]) && x[1]>=1 && x[1]<=15);
       return q.show===undefined || isStr(q.show);
@@ -62,6 +66,15 @@ function valid(q, anyCat){
   }
 }
 
+const HEX = /^#[0-9a-f]{3,6}$/i;
+function validFlag(f){
+  if(!f || !Array.isArray(f.stripes) || f.stripes.length<1 || f.stripes.length>5 || !f.stripes.every(c => HEX.test(c))) return false;
+  if(f.dir && f.dir!=="h" && f.dir!=="v") return false;
+  if(f.circle && !(HEX.test(f.circle.c) && Number.isFinite(f.circle.r))) return false;
+  if(f.cross && !HEX.test(f.cross)) return false;
+  if(f.cross2 && !HEX.test(f.cross2)) return false;
+  return true;
+}
 // Usporedba upisanog odgovora: zanemaruje velika/mala slova, kvačice, interpunkciju i jednu tipfelericu.
 function norm(s){
   return String(s).toLowerCase().replace(/đ/g,"d").normalize("NFD").replace(/[̀-ͯ]/g,"")
@@ -125,7 +138,7 @@ function el(tag, cls, text){ const e = document.createElement(tag); if(cls) e.cl
 function tile(box,key,c){
   const n = (POOL[key]||[]).length; if(!n) return;
   const b = el("button","cat"); b.type = "button";
-  b.append(el("i",null,c.i), el("b",null,c.n), el("span",null,n + " pitanja"));
+  b.append(el("i",null,c.i), el("b",null,c.n));
   b.addEventListener("click",()=>start(key)); box.appendChild(b);
 }
 function buildMenu(){
@@ -162,8 +175,8 @@ function prep(q, rnd){
     case "istina":  return Object.assign(base,{truth:q.correct});
     case "uljez":   return Object.assign(base,{opts:shuffle(q.answers.map((t,i)=>({t,ok:i===q.correct})), rnd)});
     case "tragovi": return Object.assign(base,{clues:q.clues, accept:q.answers, shown:1});
-    case "slike": case "sat": case "prebroji":
-      return Object.assign(base,{opts:shuffle(q.answers.map((t,i)=>({t,ok:i===q.correct})), rnd), show:q.show, sjena:!!q.sjena, h:q.h, m:q.m,
+    case "slike": case "sat": case "prebroji": case "zastava": case "karta":
+      return Object.assign(base,{opts:shuffle(q.answers.map((t,i)=>({t,ok:i===q.correct})), rnd), show:q.show, sjena:!!q.sjena, h:q.h, m:q.m, flag:q.flag, mark:q.mark,
         pics: q.items ? shuffle(q.items.flatMap(([e,n]) => Array(n).fill(e)), rnd) : null});
     case "redom":   return Object.assign(base,{items:q.items, mixed:shuffle(q.items, rnd), pos:0, miss:0});
     case "spoji":   return Object.assign(base,{pairs:q.pairs, left:shuffle(q.pairs.map(p=>p[0]), rnd), right:shuffle(q.pairs.map(p=>p[1]), rnd), done:0, miss:0});
@@ -221,7 +234,9 @@ const HINTS = {
   prebroji:"🔢 Prebroji",
   sat:"🕒 Koliko je sati?",
   redom:"👆 Dodiruj redom",
-  spoji:"🔗 Spoji parove"
+  spoji:"🔗 Spoji parove",
+  zastava:"🏳️ Čija je ovo zastava?",
+  karta:"📍 Pronađi na karti"
 };
 const PICTURE = t => !/\p{L}{2,}/u.test(t) && [...t].length <= 6;   // kratko i bez riječi = sličica
 function clockSvg(h, m){
@@ -243,8 +258,46 @@ function clockSvg(h, m){
   add("circle", {cx:100, cy:100, r:6, fill:"#c8102e"});
   return s;
 }
+const SVGNS = "http://www.w3.org/2000/svg";
+function svgEl(tag, attrs, text){ const e = document.createElementNS(SVGNS, tag); Object.entries(attrs).forEach(([k,v]) => e.setAttribute(k, v)); if(text) e.textContent = text; return e; }
+function flagSvg(f){
+  const W = 300, H = Math.round(W * (f.ratio || 2/3)), s = svgEl("svg", {viewBox:"0 0 "+W+" "+H, class:"flag", role:"img", "aria-label":"Zastava"});
+  const n = f.stripes.length;
+  f.stripes.forEach((c, i) => s.append(f.dir === "v"
+    ? svgEl("rect", {x: i*W/n, y:0, width: W/n + 0.5, height: H, fill: c})
+    : svgEl("rect", {x:0, y: i*H/n, width: W, height: H/n + 0.5, fill: c})));
+  if(f.cross){ const cx = W*0.36, t = H*0.2;
+    s.append(svgEl("rect", {x: cx - t/2, y:0, width:t, height:H, fill:f.cross}), svgEl("rect", {x:0, y: H/2 - t/2, width:W, height:t, fill:f.cross}));
+    if(f.cross2){ const t2 = t*0.5; s.append(svgEl("rect", {x: cx - t2/2, y:0, width:t2, height:H, fill:f.cross2}), svgEl("rect", {x:0, y: H/2 - t2/2, width:W, height:t2, fill:f.cross2})); } }
+  if(f.circle) s.append(svgEl("circle", {cx: W*(f.circle.x || 0.5), cy: H/2, r: H*f.circle.r, fill: f.circle.c}));
+  s.append(svgEl("rect", {x:0.5, y:0.5, width:W-1, height:H-1, fill:"none", stroke:"#0002"}));
+  return s;
+}
+// Skica Hrvatske: stvarni položaji gradova (geografske koordinate), Zagreb označen kao orijentir.
+const MAP_CITIES = [["Zagreb",45.81,15.98],["Split",43.51,16.44],["Rijeka",45.33,14.44],["Osijek",45.55,18.69],["Zadar",44.12,15.23],["Dubrovnik",42.65,18.09],["Pula",44.87,13.85],["Varaždin",46.30,16.34],["Slavonski Brod",45.16,18.02],["Gospić",44.55,15.37],["Šibenik",43.73,15.90],["Karlovac",45.49,15.55],["Vukovar",45.35,19.00],["Čakovec",46.38,16.43],["Sisak",45.47,16.37],["Bjelovar",45.90,16.84],["Koprivnica",46.16,16.83],["Požega",45.34,17.68],["Makarska",43.30,17.02],["Poreč",45.23,13.59],["Knin",44.04,16.20]];
+const MAP_LABELS = ["Zagreb","Split","Rijeka","Osijek","Zadar","Dubrovnik","Pula","Varaždin","Vukovar","Gospić"];
+function mapSvg(mark, answers){
+  const W = 360, H = 300, k = 62, cosl = Math.cos(44.5*Math.PI/180);
+  const px = lon => 12 + (lon - 13.5) * k * cosl, py = lat => 16 + (46.5 - lat) * k;
+  const hide = new Set(answers || []);
+  const s = svgEl("svg", {viewBox:"0 0 "+W+" "+H, class:"map", role:"img", "aria-label":"Karta Hrvatske s označenim mjestom"});
+  s.append(svgEl("rect", {x:0, y:0, width:W, height:H, rx:14, fill:"#eef4fa"}));
+  s.append(svgEl("text", {x:30, y:H-30, "font-size":13, fill:"#7a96b3", "font-style":"italic", "font-family":"system-ui,sans-serif"}, "Jadransko more"));
+  MAP_CITIES.forEach(([n, la, lo]) => {
+    const x = px(lo), y = py(la), cap = n === "Zagreb";
+    s.append(cap ? svgEl("rect", {x:x-4.5, y:y-4.5, width:9, height:9, fill:"#1e2a5e"}) : svgEl("circle", {cx:x, cy:y, r:3.5, fill:"#8f9bb5"}));
+    if(MAP_LABELS.includes(n) && !hide.has(n) && Math.hypot(x - px(mark[1]), y - py(mark[0])) > 6)
+      s.append(svgEl("text", {x: x + (lo > 18.3 ? -6 : 6), y: y + 4, "text-anchor": lo > 18.3 ? "end" : "start", "font-size": cap ? 12.5 : 11, "font-weight": cap ? 700 : 500, fill: cap ? "#1e2a5e" : "#5b6078", "font-family":"system-ui,sans-serif"}, n));
+  });
+  const mx = px(mark[1]), my = py(mark[0]);
+  s.append(svgEl("circle", {cx:mx, cy:my, r:14, fill:"#c8102e", opacity:0.18, class:"pulse"}), svgEl("circle", {cx:mx, cy:my, r:7, fill:"#c8102e", stroke:"#fff", "stroke-width":2}));
+  s.append(svgEl("text", {x:W-24, y:28, "font-size":13, "font-weight":700, fill:"#1e2a5e", "font-family":"system-ui,sans-serif"}, "S"), svgEl("path", {d:"M"+(W-20)+" 34 l-6 14 h12 z", fill:"#1e2a5e"}));
+  return s;
+}
 function visual(cur){
   if(cur.type==="sat") return clockSvg(cur.h, cur.m);
+  if(cur.type==="zastava") return flagSvg(cur.flag);
+  if(cur.type==="karta") return mapSvg(cur.mark, cur.opts.map(o => o.t));
   if(cur.pics){ const g = el("div","pics"); cur.pics.forEach(e => g.append(el("span",null,e))); return g; }
   if(cur.show) return el("div", "show" + (cur.sjena ? " sjena" : ""), cur.show);
   return null;
@@ -346,7 +399,7 @@ function render(){
     });
   } else {
     if(cur.type==="uljez") box.className = "grid4";
-    const letters = "ABCD", pic = (cur.type==="slike" || cur.type==="prebroji" || cur.type==="sat") && cur.opts.every(o => o.t.length <= 14);
+    const letters = "ABCD", pic = ["slike","prebroji","sat","zastava","karta"].includes(cur.type) && cur.opts.every(o => o.t.length <= 14);
     const vis = visual(cur);
     if(pic) box.className = "picopts n" + cur.opts.length;
     if(vis){ const wrap = el("div","visual"); wrap.id = "visual"; wrap.append(vis); box.before(wrap); }
@@ -635,6 +688,25 @@ async function drawBoard(box, me, keep){
     wrap.append(ref); box.append(wrap);
   }catch(e){ box.append(el("p","err","Ljestvica se trenutačno ne može učitati.")); }
 }
+// ---------- blagdanski izgled (1.–26. prosinca) ----------
+(() => {
+  const d = new Date();
+  if(!(d.getMonth() === 11 && d.getDate() <= 26)) return;
+  document.body.classList.add("xmas");
+  if(window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+  const snow = el("div","snow"); snow.setAttribute("aria-hidden","true");
+  for(let i = 0; i < 22; i++){
+    const f = el("span", null, i % 3 ? "•" : "❄");
+    f.style.left = (Math.random()*100) + "%";
+    f.style.animationDuration = (9 + Math.random()*10) + "s";
+    f.style.animationDelay = (-Math.random()*18) + "s";
+    f.style.fontSize = (i % 3 ? 6 + Math.random()*6 : 10 + Math.random()*8) + "px";
+    f.style.opacity = (0.35 + Math.random()*0.4).toFixed(2);
+    snow.append(f);
+  }
+  document.body.append(snow);
+})();
+
 // ---------- značke ----------
 const STATS_KEY = "kvizona_stats";
 const BADGES = [

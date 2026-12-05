@@ -304,3 +304,18 @@ a.hero{display:block;text-decoration:none;margin:12px 0 8px}
 .duelres.lose{color:var(--bad);background:color-mix(in srgb,var(--bad) 10%,var(--card))}
 .duelres.tie{color:var(--navy);background:var(--bg)}
 #forgotBtn,#forgotBack{margin-top:12px}
+
+/* blagdanski izgled (1.–26. prosinca) */
+.flag{width:240px;max-width:100%;height:auto;border-radius:6px;box-shadow:0 4px 14px rgba(0,0,0,.15)}
+.map{width:360px;max-width:100%;height:auto;border-radius:14px;border:1px solid var(--line)}
+.map .pulse{transform-box:fill-box;transform-origin:center;animation:pulse 1.6s ease-in-out infinite}
+@keyframes pulse{0%,100%{transform:scale(.7);opacity:.35}50%{transform:scale(1.3);opacity:.1}}
+.xmas .top{position:relative;padding-top:34px}
+.xmas .top::before{content:"";position:absolute;left:10px;right:10px;top:4px;height:30px;background:url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' width='120' height='30'><path d='M0 4 Q30 16 60 8 T120 4' fill='none' stroke='%235b6378' stroke-width='1.5'/><rect x='17.5' y='9' width='5' height='4' rx='1' fill='%239aa1b5'/><ellipse cx='20' cy='19' rx='5' ry='7' fill='%23d7263d'/><ellipse cx='18.4' cy='16.5' rx='1.3' ry='2' fill='%23fff' fill-opacity='.6'/><rect x='57.5' y='8' width='5' height='4' rx='1' fill='%239aa1b5'/><ellipse cx='60' cy='18' rx='5' ry='7' fill='%23f4b740'/><ellipse cx='58.4' cy='15.5' rx='1.3' ry='2' fill='%23fff' fill-opacity='.6'/><rect x='97.5' y='6' width='5' height='4' rx='1' fill='%239aa1b5'/><ellipse cx='100' cy='16' rx='5' ry='7' fill='%231f9d61'/><ellipse cx='98.4' cy='13.5' rx='1.3' ry='2' fill='%23fff' fill-opacity='.6'/></svg>") repeat-x;background-size:120px 30px;pointer-events:none}
+.xmas .top h1::after{content:" ✨";font-size:.55em;vertical-align:super}
+.xmas .daily{border-color:color-mix(in srgb,#f4b740 55%,var(--line))}
+.snow{position:fixed;inset:0;pointer-events:none;z-index:1;overflow:hidden}
+.snow span{position:absolute;top:-20px;color:#fff;text-shadow:0 0 3px rgba(30,42,94,.35);animation:fall linear infinite}
+@keyframes fall{to{transform:translate(30px,105vh)}}
+@media (prefers-reduced-motion:reduce){.snow{display:none}}
+main{position:relative;z-index:2}

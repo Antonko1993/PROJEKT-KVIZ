@@ -108,7 +108,7 @@ $("newBtn").addEventListener("click", () => openEdit(null));
 // ---------- uređivanje ----------
 let Q = [];
 const TYPES = {abc: "A/B/C/D", istina: "Istina ili mit", upis: "Upiši odgovor", uljez: "Uljez (iz Kvizone)", tragovi: "Pet tragova (iz Kvizone)",
-  slike: "Slikovno (iz Kvizone)", prebroji: "Prebroji (iz Kvizone)", sat: "Sat (iz Kvizone)", redom: "Poredaj (iz Kvizone)", spoji: "Spoji parove (iz Kvizone)"};
+  slike: "Slikovno (iz Kvizone)", prebroji: "Prebroji (iz Kvizone)", sat: "Sat (iz Kvizone)", redom: "Poredaj (iz Kvizone)", spoji: "Spoji parove (iz Kvizone)", zastava: "Zastava (iz Kvizone)", karta: "Karta (iz Kvizone)"};
 const EDITABLE = ["abc", "istina", "upis"];
 const typeOf = q => q.type || "abc";
 function blank(t){
