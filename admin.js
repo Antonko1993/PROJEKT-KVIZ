@@ -6,13 +6,19 @@ const ALL = Object.assign({}, window.KVIZONA_CATS, window.KVIZONA_SCHOOL);
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const STATUSES = ["approved","draft","rejected"];
 const REASONS = {netocno:"Netočan odgovor", nejasno:"Nejasno pitanje", pravopis:"Pravopisna greška", drugo:"Nešto drugo"};
-const TYPES = {abc:"A/B/C", upis:"Upisivanje", istina:"Istina ili mit", uljez:"Uljez", tragovi:"Pet tragova"};
+const TYPES = {abc:"A/B/C", upis:"Upisivanje", istina:"Istina ili mit", uljez:"Uljez", tragovi:"Pet tragova",
+  slike:"🖼️ Slikovno", prebroji:"🔢 Prebroji", sat:"🕒 Sat", redom:"👆 Poredaj", spoji:"🔗 Spoji parove"};
+const RICH = ["slike","prebroji","sat","redom","spoji"];
 const $ = id => document.getElementById(id);
 let token = null, editingId = null;
 
 const el = (tag, cls, text) => { const e = document.createElement(tag); if(cls) e.className = cls; if(text != null) e.textContent = text; return e; };
 const msg = (node, text, ok) => { node.textContent = text; node.className = ok ? "okmsg" : "err"; };
-const qkey = q => (q.question + "|" + (q.clues || q.answers || []).join("|")).trim().toLowerCase();
+const qkey = q => {
+  const base = q.question + "|" + (q.clues || q.answers || (q.type === "redom" ? q.items : (q.pairs || []).flat())).join("|");
+  const x = q.show || (q.type === "prebroji" ? JSON.stringify(q.items) : q.type === "sat" ? q.h + ":" + q.m : "");
+  return (x ? base + "|" + x : base).trim().toLowerCase();
+};
 
 if(!/^https:\/\/[a-z0-9-]+\.supabase\.co$/.test(API) || String(CFG.anonKey || "").length < 20){
   $("noCfg").classList.remove("hidden"); $("login").classList.add("hidden");
@@ -80,8 +86,13 @@ function summary(d){
   if(d.label) box.append(el("small", null, d.label));
   if(d.type === "tragovi"){ const ol = el("ol"); (d.clues || []).forEach(c => ol.append(el("li", null, c))); box.append(ol); }
   if(d.type === "istina"){ box.append(el("p", "rvsmall", "Točno: " + (d.correct ? "Istina" : "Mit"))); }
+  else if(d.type === "redom"){ box.append(el("p", "rvsmall", "Redoslijed: " + (d.items || []).join(" → "))); }
+  else if(d.type === "spoji"){ box.append(el("p", "rvsmall", "Parovi: " + (d.pairs || []).map(p => p.join(" = ")).join(", "))); }
   else if(d.type === "upis" || d.type === "tragovi"){ box.append(el("p", "rvsmall", "Prihvaća se: " + (d.answers || []).join(", "))); }
   else { const ol = el("ol"); ol.type = "A"; (d.answers || []).forEach((a,i) => ol.append(el("li", i === d.correct ? "right" : "", a))); box.append(ol); }
+  if(d.show) box.append(el("p", "rvsmall", "Prikaz: " + d.show + (d.sjena ? " (sjena)" : "")));
+  if(d.items && d.type === "prebroji") box.append(el("p", "rvsmall", "Sličice: " + d.items.map(x => x[0] + "×" + x[1]).join(", ")));
+  if(d.type === "sat") box.append(el("p", "rvsmall", "Sat pokazuje: " + d.h + ":" + String(d.m).padStart(2, "0")));
   if(d.explanation) box.append(el("p", "rvsmall", "ℹ️ " + d.explanation));
   return box;
 }
@@ -187,14 +198,24 @@ function check(q, cat){
       if(!strs(q.answers, 3, 3)) return "trebaju točno 3 odgovora, svaki u svom retku";
       if(new Set(q.answers.map(a => a.trim().toLowerCase())).size !== 3) return "odgovori se ponavljaju";
       return Number.isInteger(q.correct) && q.correct >= 0 && q.correct <= 2 ? null : "redni broj točnog odgovora mora biti 1–3";
+    case "slike": case "prebroji": case "sat":
+      if(!strs(q.answers, 2, 4)) return "trebaju 2–4 ponuđena odgovora (answers)";
+      if(!(Number.isInteger(q.correct) && q.correct >= 0 && q.correct < q.answers.length)) return "correct mora biti redni broj od 0";
+      if(q.type === "sat" && !(Number.isInteger(q.h) && q.h >= 1 && q.h <= 12 && Number.isInteger(q.m) && q.m >= 0 && q.m < 60)) return "sat treba h (1–12) i m (0–59)";
+      if(q.type === "prebroji" && !(Array.isArray(q.items) && q.items.length >= 1 && q.items.length <= 4 && q.items.every(x => Array.isArray(x) && typeof x[0] === "string" && Number.isInteger(x[1]) && x[1] >= 1 && x[1] <= 15))) return "items mora biti npr. [[\"🍎\",5],[\"🍐\",3]]";
+      return null;
+    case "redom": return strs(q.items, 3, 5) ? null : "items treba 3–5 stavki u točnom redoslijedu";
+    case "spoji": return Array.isArray(q.pairs) && q.pairs.length >= 2 && q.pairs.length <= 4 && q.pairs.every(p => strs(p, 2, 2)) ? null : "pairs treba 2–4 para, npr. [[\"🐶\",\"pas\"]]";
     default: return "nepoznata vrsta pitanja";
   }
 }
 function setType(){
   const t = $("fType").value;
+  $("boxJson").classList.toggle("hidden", t !== "json");
   $("boxClues").classList.toggle("hidden", t !== "tragovi");
-  $("boxAns").classList.toggle("hidden", t === "istina");
+  $("boxAns").classList.toggle("hidden", t === "istina" || t === "json");
   $("boxCorrect").classList.toggle("hidden", !(t === "abc" || t === "uljez"));
+  if(t === "json") $("boxTruth").classList.add("hidden");
   $("boxTruth").classList.toggle("hidden", t !== "istina");
   $("lQ").textContent = t === "istina" ? "Tvrdnja" : t === "tragovi" ? "Pitanje (npr. „Tko sam ja?“)" : t === "uljez" ? "Pitanje (npr. „Koji pojam ne pripada ostalima?“)" : "Pitanje";
   $("lAns").textContent = t === "abc" ? "Tri odgovora, svaki u svom retku" : t === "uljez" ? "Četiri pojma, svaki u svom retku" : "Prihvatljivi odgovori, svaki u svom retku (prvi se prikazuje kao točan)";
@@ -204,7 +225,17 @@ function setType(){
 $("fType").addEventListener("change", setType);
 const lines = s => s.split("\n").map(x => x.trim()).filter(Boolean);
 function readForm(){
-  const t = $("fType").value, d = {question: $("fQ").value.trim()};
+  const t = $("fType").value;
+  if(t === "json"){
+    let d; try{ d = JSON.parse($("fJson").value); }catch{ d = {}; }
+    if(!d || typeof d !== "object" || Array.isArray(d)) d = {};
+    delete d.category; d.question = $("fQ").value.trim();
+    delete d.explanation; delete d.label;
+    if($("fE").value.trim()) d.explanation = $("fE").value.trim();
+    if($("fLabel").value.trim()) d.label = $("fLabel").value.trim();
+    return d;
+  }
+  const d = {question: $("fQ").value.trim()};
   if(t !== "abc") d.type = t;
   if(t === "istina") d.correct = $("fTruth").value === "true";
   else d.answers = lines($("fAns").value);
@@ -223,7 +254,9 @@ function fillForm(q){
   const d = q.data || {};
   editingId = q.id;
   $("fCat").value = q.category; $("fStatus").value = q.status;
-  $("fType").value = d.type || "abc"; setType();
+  const rich = RICH.includes(d.type);
+  $("fType").value = rich ? "json" : d.type || "abc"; setType();
+  if(rich){ const j = Object.assign({}, d); delete j.question; delete j.explanation; delete j.label; $("fJson").value = JSON.stringify(j, null, 1); }
   $("fQ").value = d.question || "";
   $("fAns").value = (d.answers || []).join("\n");
   $("fClues").value = (d.clues || []).join("\n");

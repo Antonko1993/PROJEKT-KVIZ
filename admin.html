@@ -67,9 +67,11 @@
             <option value="istina">Istina ili mit</option>
             <option value="uljez">Uljez – četiri pojma</option>
             <option value="tragovi">Pet tragova</option>
+            <option value="json">🖼️ Slikovno / interaktivno (napredno)</option>
           </select>
           <label for="fQ" id="lQ">Pitanje</label>
           <textarea id="fQ" rows="2" maxlength="400" required></textarea>
+          <div id="boxJson" class="hidden"><label for="fJson">Podaci zadatka (JSON: type, answers, correct, show, items, pairs, h, m…)</label><textarea id="fJson" rows="7" spellcheck="false"></textarea></div>
           <div id="boxClues"><label for="fClues">Tragovi (svaki u svom retku, od najtežeg prema najlakšem)</label><textarea id="fClues" rows="5"></textarea></div>
           <div id="boxAns"><label for="fAns" id="lAns">Odgovori</label><textarea id="fAns" rows="4"></textarea></div>
           <div id="boxCorrect"><label for="fCorrect" id="lCorrect">Redni broj točnog odgovora</label><input id="fCorrect" type="number" min="1" max="4" value="1"></div>

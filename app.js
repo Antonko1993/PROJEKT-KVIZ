@@ -5,11 +5,15 @@ const CFG = window.KVIZONA || {};
 const REMOTE = /^https:\/\/[a-z0-9-]+\.supabase\.co$/.test(String(CFG.url||"").replace(/\/$/,"")) && String(CFG.anonKey||"").length > 20;
 const API = REMOTE ? String(CFG.url).replace(/\/$/,"") : "";
 const MIX_SIZE = 10, ROUND_MAX = 10;
-const TIMES = {abc:15, upis:25, istina:12, uljez:20, tragovi:40};
+const TIMES = {abc:15, upis:25, istina:12, uljez:20, tragovi:40, slike:20, prebroji:25, sat:25, redom:30, spoji:40};
 const CLUE_EVERY = 8;                 // sekundi do sljedećeg traga
 const SLOW_CATS = {s12:30, s34:30};   // mlađi razredi imaju više vremena
 const $ = id => document.getElementById(id);
 const POOL = {};
+// Kviz za događaj: index.html?k=KOD
+const EVT = (new URLSearchParams(location.search).get("k") || "").toUpperCase().trim();
+const EVT_ON = REMOTE && /^[A-HJ-NP-Z2-9]{6}$/.test(EVT);
+let isEvent = false, evtData = null, evtName = "";
 let run, idx, score, locked, curName, lastKey = "mix", timer, left, limit;
 
 function shuffle(arr, rnd){
@@ -31,14 +35,26 @@ const pretty = s => { const [y,m,d] = s.split("-"); return (+d) + ". " + (+m) + 
 function store(k, v){ try{ if(v===undefined) return JSON.parse(localStorage.getItem(k) || "null"); localStorage.setItem(k, JSON.stringify(v)); }catch{ return null; } }
 const isStr = a => typeof a==="string" && a.trim().length>0;
 const strs = (a,min,max) => Array.isArray(a) && a.length>=min && a.length<=max && a.every(isStr);
-function valid(q){
-  if(!q || !isStr(q.question) || !(CATS[q.category] || SCHOOL[q.category])) return false;
+function valid(q, anyCat){
+  if(!q || !isStr(q.question) || !(anyCat || CATS[q.category] || SCHOOL[q.category])) return false;
   switch(q.type){
     case "upis":    return strs(q.answers,1,10);
     case "istina":  return typeof q.correct==="boolean";
     case "uljez":   return strs(q.answers,4,4) && Number.isInteger(q.correct) && q.correct>=0 && q.correct<=3;
     case "tragovi": return strs(q.clues,3,6) && strs(q.answers,1,10);
-    case undefined: return strs(q.answers,3,3) && Number.isInteger(q.correct) && q.correct>=0 && q.correct<=2;
+    case "slike":
+    case "sat":
+    case "prebroji": {
+      if(!strs(q.answers,2,4) || !Number.isInteger(q.correct) || q.correct<0 || q.correct>=q.answers.length) return false;
+      if(q.type==="sat") return Number.isInteger(q.h) && q.h>=1 && q.h<=12 && Number.isInteger(q.m) && q.m>=0 && q.m<60;
+      if(q.type==="prebroji") return Array.isArray(q.items) && q.items.length>=1 && q.items.length<=4 &&
+        q.items.every(x => Array.isArray(x) && isStr(x[0]) && Number.isInteger(x[1]) && x[1]>=1 && x[1]<=15);
+      return q.show===undefined || isStr(q.show);
+    }
+    case "redom":   return strs(q.items,3,5);
+    case "spoji":   return Array.isArray(q.pairs) && q.pairs.length>=2 && q.pairs.length<=4 && q.pairs.every(x => strs(x,2,2));
+    case undefined: case "abc": { const n = anyCat ? 2 : 3;
+      return strs(q.answers,n,anyCat ? 4 : 3) && Number.isInteger(q.correct) && q.correct>=0 && q.correct<q.answers.length; }
     default: return false;
   }
 }
@@ -79,7 +95,15 @@ async function loadLocal(){
   if(!res.ok) throw new Error("HTTP "+res.status);
   return res.json();
 }
+async function rpc(name, body){
+  const res = await fetch(API + "/rest/v1/rpc/" + name, {method:"POST", referrerPolicy:"no-referrer", cache:"no-store",
+    headers:{apikey: CFG.anonKey, "Content-Type":"application/json"}, body: JSON.stringify(body)});
+  const text = await res.text(); let data = null; try{ data = text ? JSON.parse(text) : null; }catch{}
+  if(!res.ok){ const e = new Error(String(data && data.message || "HTTP " + res.status)); e.status = res.status; throw e; }
+  return data;
+}
 async function load(){
+  if(EVT_ON) return loadEvent();
   try{
     let rows = null;
     if(REMOTE){ try{ rows = await loadRemote(); if(!rows.length) rows = null; }catch(e){ console.warn("Baza nedostupna, koristim pitanja.json", e); } }
@@ -103,13 +127,17 @@ function buildMenu(){
   Object.keys(CATS).forEach(k=>tile($("cats"),k,CATS[k]));
   Object.keys(SCHOOL).forEach(k=>tile($("school"),k,SCHOOL[k]));
 }
-function show(id){clearInterval(timer);["home","game","end","account"].forEach(s=>$(s).classList.toggle("hidden",s!==id));window.scrollTo(0,0);}
+function show(id){clearInterval(timer);["home","game","end","account","evt"].forEach(s=>$(s).classList.toggle("hidden",s!==id));window.scrollTo(0,0);}
 
 // Pamti odigrana pitanja u ovom pregledniku.
 const SEEN_KEY = "kvizona_seen2";
 function loadSeen(){ try{ return new Set(JSON.parse(localStorage.getItem(SEEN_KEY) || "[]")); }catch{ return new Set(); } }
 function saveSeen(seen){ try{ localStorage.setItem(SEEN_KEY, JSON.stringify([...seen].slice(-5000))); }catch{} }
-const qkey = q => q.question + "|" + (q.clues || q.answers || []).join("|");
+const qkey = q => {
+  const base = q.question + "|" + (q.clues || q.answers || (q.type==="redom" ? q.items : (q.pairs || []).flat())).join("|");
+  const x = q.show || (q.type==="prebroji" ? JSON.stringify(q.items) : q.type==="sat" ? q.h + ":" + q.m : "");
+  return x ? base + "|" + x : base;
+};
 function pick(set,size){
   const seen = loadSeen();
   const fresh = shuffle(set.filter(q=>!seen.has(qkey(q))));
@@ -127,7 +155,12 @@ function prep(q, rnd){
     case "istina":  return Object.assign(base,{truth:q.correct});
     case "uljez":   return Object.assign(base,{opts:shuffle(q.answers.map((t,i)=>({t,ok:i===q.correct})), rnd)});
     case "tragovi": return Object.assign(base,{clues:q.clues, accept:q.answers, shown:1});
-    default:        return Object.assign(base,{opts:shuffle(q.answers.map((t,i)=>({t,ok:i===q.correct})), rnd)});
+    case "slike": case "sat": case "prebroji":
+      return Object.assign(base,{opts:shuffle(q.answers.map((t,i)=>({t,ok:i===q.correct})), rnd), show:q.show, sjena:!!q.sjena, h:q.h, m:q.m,
+        pics: q.items ? shuffle(q.items.flatMap(([e,n]) => Array(n).fill(e)), rnd) : null});
+    case "redom":   return Object.assign(base,{items:q.items, mixed:shuffle(q.items, rnd), pos:0, miss:0});
+    case "spoji":   return Object.assign(base,{pairs:q.pairs, left:shuffle(q.pairs.map(p=>p[0]), rnd), right:shuffle(q.pairs.map(p=>p[1]), rnd), done:0, miss:0});
+    default:        return Object.assign(base,{type:"abc", opts:shuffle(q.answers.map((t,i)=>({t,ok:i===q.correct})), rnd)});
   }
 }
 let isDaily = false;
@@ -175,8 +208,95 @@ const HINTS = {
   upis:"✍️ Upiši odgovor",
   istina:"⚖️ Istina ili mit?",
   uljez:"🔍 Uljez: koji pojam ne pripada ostalima?",
-  tragovi:"🧩 Pet tragova: što prije pogodiš, više bodova"
+  tragovi:"🧩 Pet tragova: što prije pogodiš, više bodova",
+  slike:"👀 Pogledaj i odaberi",
+  prebroji:"🔢 Prebroji",
+  sat:"🕒 Koliko je sati?",
+  redom:"👆 Dodiruj redom",
+  spoji:"🔗 Spoji parove"
 };
+const PICTURE = t => !/\p{L}{2,}/u.test(t) && [...t].length <= 6;   // kratko i bez riječi = sličica
+function clockSvg(h, m){
+  const NS = "http://www.w3.org/2000/svg", s = document.createElementNS(NS, "svg");
+  const add = (tag, attrs, text) => { const e = document.createElementNS(NS, tag); Object.entries(attrs).forEach(([k,v]) => e.setAttribute(k, v)); if(text) e.textContent = text; s.append(e); return e; };
+  s.setAttribute("viewBox", "0 0 200 200"); s.setAttribute("class", "clock"); s.setAttribute("role", "img"); s.setAttribute("aria-label", "Sat");
+  add("circle", {cx:100, cy:100, r:94, fill:"#fff", stroke:"#1e2a5e", "stroke-width":6});
+  for(let i = 0; i < 60; i++){
+    const a = i * Math.PI / 30, big = i % 5 === 0, r1 = big ? 78 : 84;
+    add("line", {x1:100 + r1*Math.sin(a), y1:100 - r1*Math.cos(a), x2:100 + 89*Math.sin(a), y2:100 - 89*Math.cos(a), stroke:"#1e2a5e", "stroke-width": big ? 3 : 1});
+  }
+  for(let n = 1; n <= 12; n++){
+    const a = n * Math.PI / 6;
+    add("text", {x:100 + 64*Math.sin(a), y:100 - 64*Math.cos(a) + 7, "text-anchor":"middle", "font-size":20, "font-weight":700, fill:"#1e2a5e", "font-family":"system-ui,sans-serif"}, String(n));
+  }
+  const hand = (deg, len, w, col) => { const a = deg * Math.PI / 180; add("line", {x1:100, y1:100, x2:100 + len*Math.sin(a), y2:100 - len*Math.cos(a), stroke:col, "stroke-width":w, "stroke-linecap":"round"}); };
+  hand(((h % 12) + m/60) * 30, 42, 8, "#1e2a5e");
+  hand(m * 6, 66, 5, "#c8102e");
+  add("circle", {cx:100, cy:100, r:6, fill:"#c8102e"});
+  return s;
+}
+function visual(cur){
+  if(cur.type==="sat") return clockSvg(cur.h, cur.m);
+  if(cur.pics){ const g = el("div","pics"); cur.pics.forEach(e => g.append(el("span",null,e))); return g; }
+  if(cur.show) return el("div", "show" + (cur.sjena ? " sjena" : ""), cur.show);
+  return null;
+}
+// Završetak za interaktivne zadatke (poredaj, spoji)
+function settle(cur, ok, pts, your, note){
+  if(locked) return; locked = true; clearInterval(timer);
+  if(ok) pts += speedBonus();
+  score += pts; cur.res = {ok, pts, your};
+  $("options").querySelectorAll("button").forEach(b => b.disabled = true);
+  finish(note, cur);
+}
+function renderRedom(cur, box){
+  box.className = "tiles";
+  cur.mixed.forEach(t => {
+    const b = el("button", "tile" + (PICTURE(t) ? " pic" : ""), t); b.type = "button";
+    b.addEventListener("click", () => {
+      if(locked || b.classList.contains("ok")) return;
+      if(t === cur.items[cur.pos]){
+        cur.pos++; b.classList.add("ok"); b.dataset.n = cur.pos; b.disabled = true;
+        if(cur.pos === cur.items.length) settle(cur, true, cur.miss ? 5 : 10, cur.items.join(" → "), cur.miss ? "Točno, uz jednu grešku! " : "Bravo, sve redom! ");
+      } else {
+        cur.miss++; b.classList.remove("shake"); void b.offsetWidth; b.classList.add("shake", "bad");
+        setTimeout(() => b.classList.remove("bad", "shake"), 500);
+        if(cur.miss >= 2){ revealRedom(cur); settle(cur, false, 0, "dvije greške", "Ups, dvije greške. Pravi redoslijed je označen brojevima. "); }
+      }
+    });
+    box.append(b);
+  });
+}
+function revealRedom(cur){
+  [...$("options").querySelectorAll(".tile")].forEach(b => { b.dataset.n = cur.items.indexOf(b.textContent) + 1; b.classList.add("ok"); });
+}
+const PAIR_COLORS = 4;
+function renderSpoji(cur, box){
+  box.className = "spoji";
+  const L = el("div","col"), R = el("div","col");
+  let sel = null;
+  const mk = (t, side) => { const b = el("button", "tile" + (PICTURE(t) ? " pic" : ""), t); b.type = "button"; b.dataset.side = side; return b; };
+  const pairOf = t => cur.pairs.find(p => p[0] === t || p[1] === t);
+  const click = b => {
+    if(locked || b.classList.contains("ok")) return;
+    if(!sel || sel.dataset.side === b.dataset.side){ if(sel) sel.classList.remove("sel"); sel = b; b.classList.add("sel"); return; }
+    const a = sel; sel = null; a.classList.remove("sel");
+    const p = pairOf(a.textContent);
+    if(p && (p[0] === b.textContent || p[1] === b.textContent)){
+      const c = "p" + (cur.done % PAIR_COLORS); cur.done++;
+      [a, b].forEach(x => { x.classList.add("ok", c); x.disabled = true; });
+      if(cur.done === cur.pairs.length) settle(cur, true, [10, 7, 4][cur.miss] || 4, cur.miss ? cur.miss + " greške" : "sve točno",
+        cur.miss ? "Spojeno! Broj grešaka: " + cur.miss + ". " : "Bravo, sve je spojeno bez greške! ");
+    } else {
+      cur.miss++;
+      [a, b].forEach(x => { x.classList.remove("shake"); void x.offsetWidth; x.classList.add("shake", "bad"); setTimeout(() => x.classList.remove("bad", "shake"), 500); });
+      if(cur.miss >= 3) settle(cur, false, 0, "tri greške", "Tri greške. Točni parovi: " + cur.pairs.map(p => p[0] + " = " + p[1]).join(", ") + ". ");
+    }
+  };
+  cur.left.forEach(t => { const b = mk(t, "L"); b.addEventListener("click", () => click(b)); L.append(b); });
+  cur.right.forEach(t => { const b = mk(t, "R"); b.addEventListener("click", () => click(b)); R.append(b); });
+  box.append(L, R);
+}
 function render(){
   const cur = run[idx]; locked = false;
   $("count").textContent = curName + " · " + (idx+1) + "/" + run.length;
@@ -186,6 +306,7 @@ function render(){
   $("qhint").textContent = hint; $("qhint").classList.toggle("hidden", !hint);
   $("question").textContent = cur.q;
   $("expl").classList.add("hidden"); $("next").classList.add("hidden"); $("reportBox").classList.add("hidden");
+  $("visual")?.remove();
   const box = $("options"); box.replaceChildren(); box.className = "";
   limit = Math.max(TIMES[cur.type] || TIMES.abc, SLOW_CATS[cur.cat] || 0);
 
@@ -204,6 +325,10 @@ function render(){
       more.addEventListener("click", () => revealClue(cur)); box.append(more);
     }
     setTimeout(()=>inp.focus(), 50);
+  } else if(cur.type==="redom"){
+    renderRedom(cur, box);
+  } else if(cur.type==="spoji"){
+    renderSpoji(cur, box);
   } else if(cur.type==="istina"){
     box.className = "tf";
     [["Istina",true],["Mit",false]].forEach(([t,v]) => {
@@ -213,9 +338,12 @@ function render(){
     });
   } else {
     if(cur.type==="uljez") box.className = "grid4";
-    const letters = cur.type==="uljez" ? "ABCD" : "ABC";
+    const letters = "ABCD", pic = (cur.type==="slike" || cur.type==="prebroji" || cur.type==="sat") && cur.opts.every(o => o.t.length <= 14);
+    const vis = visual(cur);
+    if(pic) box.className = "picopts n" + cur.opts.length;
+    if(vis){ const wrap = el("div","visual"); wrap.id = "visual"; wrap.append(vis); box.before(wrap); }
     cur.opts.forEach((o,i)=>{
-      const b = el("button","opt",letters[i] + ")  " + o.t); b.type = "button";
+      const b = el("button", pic ? "opt big" + (PICTURE(o.t) ? " emo" : "") : "opt", pic ? o.t : letters[i] + ")  " + o.t); b.type = "button";
       b.addEventListener("click",()=>choose(o.ok, b, (bb,k)=>cur.opts[k].ok, o.t));
       box.appendChild(b);
     });
@@ -251,7 +379,7 @@ const reported = new Set();
 function reportsToday(){ const r = store("kvizona_reports"); return r && r.date===today() ? r.n : 0; }
 function drawReport(cur){
   const box = $("reportBox"); box.replaceChildren();
-  if(!REMOTE){ box.classList.add("hidden"); return; }
+  if(!REMOTE || isEvent){ box.classList.add("hidden"); return; }
   box.classList.remove("hidden");
   const key = qkey(cur.src);
   if(reported.has(key)){ box.append(el("p","okmsg","Hvala, prijava za ovo pitanje je poslana.")); return; }
@@ -297,14 +425,17 @@ function lockButtons(isRight){
 }
 function rightText(cur){
   if(cur.type==="istina") return cur.truth ? "Istina" : "Mit";
+  if(cur.type==="redom") return cur.items.join(" → ");
+  if(cur.type==="spoji") return cur.pairs.map(p => p[0] + " = " + p[1]).join(", ");
   if(cur.opts) return cur.opts.find(o=>o.ok).t;
   return cur.accept[0];
 }
 function choose(ok, btn, isRight, your){
   if(locked) return; locked = true; clearInterval(timer);
-  run[idx].res = {ok, pts: ok ? 10 : 0, your};
+  const pts = ok ? 10 + speedBonus() : 0;
+  run[idx].res = {ok, pts, your};
   lockButtons(isRight);
-  if(ok) score += 10; else btn.classList.add("bad");
+  score += pts; if(!ok) btn.classList.add("bad");
   finish("", run[idx]);
 }
 function typed(value){
@@ -318,7 +449,7 @@ function typed(value){
 }
 function endTyped(ok, value, cur){
   if(locked) return; locked = true; clearInterval(timer);
-  const gained = ok ? (cur.type==="tragovi" ? cluePoints(cur) : 10) : 0;
+  const gained = ok ? (cur.type==="tragovi" ? cluePoints(cur) : 10) + speedBonus() : 0;
   score += gained;
   cur.res = {ok, pts: gained, your: value===null ? "—" : value};
   const inp = $("upisInput");
@@ -334,14 +465,19 @@ function endTyped(ok, value, cur){
 }
 function timeUp(cur){
   if(cur.type==="upis" || cur.type==="tragovi") return endTyped(false, null, cur);
+  if(cur.type==="redom"){ revealRedom(cur); return settle(cur, false, 0, "—", "Vrijeme je isteklo. Pravi redoslijed je označen brojevima. "); }
+  if(cur.type==="spoji") return settle(cur, false, 0, "—", "Vrijeme je isteklo. Točni parovi: " + cur.pairs.map(p => p[0] + " = " + p[1]).join(", ") + ". ");
   if(locked) return; locked = true; clearInterval(timer);
   cur.res = {ok:false, pts:0, your:"—"};
   if(cur.type==="istina") lockButtons(bb => bb.textContent===(cur.truth?"Istina":"Mit"));
   else lockButtons((bb,k)=>cur.opts[k].ok);
   finish("Vrijeme je isteklo. ", cur);
 }
+// U kvizu za događaj brži odgovor donosi do 5 bodova više (za poredak na ljestvici).
+const speedBonus = () => isEvent ? Math.round(Math.max(0, left) / limit * 5) : 0;
 function next(){
   idx++;
+  if(idx >= run.length && isEvent) return endEvent();
   if(idx >= run.length){
     const max = run.length*10, pct = score/max;
     $("endCat").textContent = curName;
@@ -392,8 +528,104 @@ $("dailyBtn").addEventListener("click",startDaily);
 $("mixBtn").addEventListener("click",()=>start("mix"));
 $("next").addEventListener("click",next);
 $("again").addEventListener("click",()=>start(isDaily ? "mix" : lastKey));
-$("homeBtn").addEventListener("click",()=>{ drawDaily(); drawStreak(); show("home"); });
-$("backBtn").addEventListener("click",()=>show("home"));
+$("homeBtn").addEventListener("click",()=>{ if(isEvent){ location.href = location.pathname; return; } drawDaily(); drawStreak(); show("home"); });
+$("backBtn").addEventListener("click",()=>{ if(isEvent){ if(confirmLeave()) show("evt"); return; } show("home"); });
+
+// ---------- kviz za događaj ----------
+let leaveAsk = 0;
+function confirmLeave(){ if(Date.now() - leaveAsk < 4000) return true; leaveAsk = Date.now(); $("count").textContent = "Klikni Natrag još jednom za izlaz (rezultat se neće spremiti)"; return false; }
+const EVT_KEY = "kvizona_evt_" + EVT;
+async function loadEvent(){
+  try{
+    evtData = await rpc("get_event", {c: EVT});
+    $("loading").classList.add("hidden");
+    if(!evtData || !Array.isArray(evtData.questions)){ $("loadErr").textContent = "Kviz s kodom " + EVT + " ne postoji ili je istekao. Provjeri link kod organizatora."; $("loadErr").classList.remove("hidden"); return; }
+    const qs = evtData.questions.filter(q => valid(q, true));
+    evtData.list = qs;
+    $("evtTitle").textContent = evtData.title;
+    $("evtInfo").textContent = qs.length + " pitanja · točan odgovor 10 bodova + do 5 bodova za brzinu";
+    document.title = evtData.title + " · Kvizona";
+    const played = store(EVT_KEY);
+    if(played){
+      $("evtForm").classList.add("hidden");
+      evtNote("Već si odigrao/la ovaj kviz kao „" + played.name + "“ (" + played.score + " bodova).", true);
+      drawBoard($("evtBoard0"), played.name);
+    } else if(evtData.full){
+      $("evtForm").classList.add("hidden"); evtNote("Kviz je popunjen. Javi se organizatoru.");
+      drawBoard($("evtBoard0"), "");
+    } else if(!qs.length){ $("evtForm").classList.add("hidden"); evtNote("Ovaj kviz još nema pitanja."); }
+    show("evt");
+  }catch(e){
+    console.error(e); $("loading").classList.add("hidden"); $("loadErr").classList.remove("hidden");
+  }
+}
+function evtNote(text, ok){ const m = $("evtMsg"); m.textContent = text; m.className = ok ? "okmsg" : "err"; }
+function nameError(n){
+  if(n.length < 2 || n.length > 24) return "Ime mora imati 2 do 24 znaka.";
+  if(/[<>]/.test(n)) return "Ime ne smije sadržavati znakove < i >.";
+  return null;
+}
+$("evtForm").addEventListener("submit", e => {
+  e.preventDefault();
+  const n = $("evtName").value.trim().replace(/\s+/g, " "), bad = nameError(n);
+  if(bad) return evtNote(bad);
+  evtName = n; isEvent = true; isDaily = false; curName = "🎉 " + evtData.title;
+  run = evtData.list.map(q => prep(q));
+  idx = 0; score = 0; $("evtMsg").className = "hidden"; show("game"); render();
+});
+async function endEvent(){
+  const max = run.length * 15, correct = run.filter(r => r.res && r.res.ok).length;
+  $("endCat").textContent = curName;
+  $("final").textContent = score + " / " + max;
+  $("msg").textContent = "✅ " + correct + " od " + run.length + " točnih odgovora";
+  ["shareBtn","again","saveNote","shareMsg"].forEach(id => $(id).classList.add("hidden"));
+  $("homeBtn").textContent = "Kvizona · početna";
+  drawReview(); show("end");
+  const box = $("evtBoard"); box.classList.remove("hidden"); box.replaceChildren(el("p","sub","Spremam rezultat…"));
+  await submitEvent(box, evtName, correct);
+}
+async function submitEvent(box, name, correct){
+  try{
+    const rank = await rpc("submit_event_result", {c: EVT, n: name, s: score, ok: correct, t: run.length});
+    store(EVT_KEY, {name, score});
+    box.replaceChildren(el("p","okmsg","🏆 " + name + ", trenutačno si " + rank + ". na ljestvici!"));
+    drawBoard(box, name, true);
+  }catch(e){
+    const m = String(e.message);
+    if(/IME_ZAUZETO/.test(m)){
+      box.replaceChildren(el("p","err","Ime „" + name + "“ već je na ljestvici. Upiši drugo ime:"));
+      const f = el("form","upis"), inp = el("input"), b = el("button",null,"Spremi");
+      inp.maxLength = 24; inp.value = name + " 2"; b.type = "submit"; f.append(inp, b);
+      f.addEventListener("submit", ev => { ev.preventDefault(); const n = inp.value.trim().replace(/\s+/g, " "), bad = nameError(n);
+        if(bad){ inp.classList.add("bad"); return; } box.replaceChildren(el("p","sub","Spremam…")); submitEvent(box, n, correct); });
+      box.append(f);
+    } else {
+      box.replaceChildren(el("p","err", /POPUNJENO/.test(m) ? "Kviz je u međuvremenu popunjen pa se rezultat nije spremio." :
+        /NEMA_KVIZA/.test(m) ? "Kviz je istekao pa se rezultat nije spremio." : "Rezultat se nije spremio. Provjeri internet."));
+      if(!/POPUNJENO|NEMA_KVIZA/.test(m)){ const r = el("button","ghost small","Pokušaj ponovno"); r.type = "button";
+        r.addEventListener("click", () => { box.replaceChildren(el("p","sub","Spremam…")); submitEvent(box, name, correct); }); box.append(r); }
+    }
+  }
+}
+async function drawBoard(box, me, keep){
+  const wrap = el("div","board");
+  try{
+    const rows = await rpc("event_leaderboard", {c: EVT});
+    if(!keep) box.replaceChildren();
+    wrap.append(el("h2", null, "🏆 Ljestvica"));
+    if(!rows || !rows.length){ wrap.append(el("p","sub","Još nitko nije odigrao.")); box.append(wrap); return; }
+    const ol = el("ol","lb");
+    rows.slice(0, 50).forEach((r, i) => {
+      const li = el("li", r.name === me ? "me" : null);
+      li.append(el("span","lbr", ["🥇","🥈","🥉"][i] || (i+1) + "."), el("span","lbn", r.name), el("span","lbs", r.score + " b · " + r.correct + "/" + r.total));
+      ol.append(li);
+    });
+    wrap.append(ol);
+    const ref = el("button","ghost small","↻ Osvježi ljestvicu"); ref.type = "button";
+    ref.addEventListener("click", () => { wrap.remove(); drawBoard(box, me, true); });
+    wrap.append(ref); box.append(wrap);
+  }catch(e){ box.append(el("p","err","Ljestvica se trenutačno ne može učitati.")); }
+}
 // Instalacija kao aplikacija (PWA)
 if("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").catch(()=>{});
 let installEvt = null;

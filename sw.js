@@ -1,6 +1,6 @@
 // Kvizona service worker: najprije mreža (uvijek najnovija verzija), a bez interneta spremljena kopija.
-const CACHE = "kvizona-v7";
-const CORE = ["./","index.html","style.css","app.js","scenes.js","categories.js","config.js","account.js","privatnost.html","pitanja.json","manifest.json","icon-192.png","icon-512.png",
+const CACHE = "kvizona-v9";
+const CORE = ["./","index.html","style.css","app.js","scenes.js","categories.js","config.js","account.js","dogadjaj.html","dogadjaj.js","qr.js","privatnost.html","pitanja.json","manifest.json","icon-192.png","icon-512.png",
   "bg/vodotoranj.svg","bg/velebit.svg","bg/dvorac.svg","bg/bascanska.svg","bg/srebrni.svg","bg/arena.svg","bg/plitvice.svg","bg/dubrovnik.svg"];
 self.addEventListener("install", e => { e.waitUntil(caches.open(CACHE).then(c => c.addAll(CORE)).then(() => self.skipWaiting())); });
 self.addEventListener("activate", e => {

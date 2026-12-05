@@ -1,0 +1,94 @@
+<!DOCTYPE html>
+<html lang="hr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; connect-src 'self' https://*.supabase.co; img-src 'self' data:; manifest-src 'self'; base-uri 'none'; form-action 'none'">
+<meta name="referrer" content="no-referrer">
+<title>Kviz za događaj · Kvizona</title>
+<link rel="icon" href="icon-192.png">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<main class="wrap">
+  <section class="card" id="ev">
+    <p class="tag"><a href="./">Kvizona</a> · 🎉 Kviz za događaj</p>
+
+    <div id="vLogin" class="hidden">
+      <h2 class="h0">Prijava organizatora</h2>
+      <p class="sub">Kviz za događaj može složiti svaki prijavljeni korisnik Kvizone. Igrači se ne moraju registrirati, samo skeniraju QR kod.</p>
+      <form id="loginF">
+        <label for="lEmail">E-mail</label><input id="lEmail" type="email" autocomplete="username" required>
+        <label for="lPass">Lozinka</label><input id="lPass" type="password" autocomplete="current-password" required>
+        <button class="primary" type="submit">Prijavi se</button>
+        <p class="hidden" id="loginMsg"></p>
+      </form>
+      <p class="sub">Nemaš račun? Napravi ga na <a href="./">početnoj stranici</a> (gumb „👤 Prijava“ → Novi račun), pa se vrati ovdje.</p>
+    </div>
+
+    <div id="vList" class="hidden">
+      <h2 class="h0">Moji kvizovi</h2>
+      <p class="sub">Složi pitanja, podijeli QR kod i prati ljestvicu. Svaki kviz vrijedi 30 dana, do 50 igrača i do 50 pitanja. Besplatno.</p>
+      <button class="primary" type="button" id="newBtn">➕ Novi kviz</button>
+      <div id="list"></div>
+      <p class="hidden" id="listMsg"></p>
+      <button class="ghost small" type="button" id="logoutBtn">Odjava</button>
+    </div>
+
+    <div id="vEdit" class="hidden">
+      <button class="back" type="button" id="editBack">← Moji kvizovi</button>
+      <h2 class="h0" id="editTitle">Novi kviz</h2>
+      <label for="fTitle">Naziv kviza (vide ga igrači)</label>
+      <input id="fTitle" maxlength="60" placeholder="npr. Team building · Ured Zagreb">
+      <label for="fMax">Najveći broj igrača ili timova (2–50)</label>
+      <input id="fMax" type="number" min="2" max="50" value="50">
+      <h2><span>Pitanja <small id="qCount"></small></span></h2>
+      <div id="qList"></div>
+      <div class="addrow">
+        <button class="ghost small" type="button" data-add="abc">➕ A/B/C/D pitanje</button>
+        <button class="ghost small" type="button" data-add="istina">➕ Istina ili mit</button>
+        <button class="ghost small" type="button" data-add="upis">➕ Upiši odgovor</button>
+      </div>
+      <div class="card sub-card">
+        <p class="h0"><b>Dodaj gotova pitanja iz Kvizone</b></p>
+        <div class="filters">
+          <select id="impCat" aria-label="Kategorija"></select>
+          <select id="impN" aria-label="Broj pitanja"><option>3</option><option selected>5</option><option>10</option><option>15</option></select>
+          <button class="primary small" type="button" id="impBtn">Dodaj</button>
+        </div>
+        <p class="hidden" id="impMsg"></p>
+      </div>
+      <button class="primary" type="button" id="saveBtn">💾 Spremi kviz</button>
+      <p class="hidden" id="saveMsg"></p>
+    </div>
+
+    <div id="vShare" class="hidden">
+      <button class="back" type="button" id="shareBack">← Moji kvizovi</button>
+      <h2 class="h0" id="shTitle"></h2>
+      <p class="sub">Igrači skeniraju QR kod kamerom mobitela ili otvore link. Upišu ime i igraju.</p>
+      <div class="qrbox" id="qrBox"></div>
+      <p class="code" id="shCode"></p>
+      <input id="shLink" readonly aria-label="Link kviza">
+      <button class="primary small" type="button" id="copyBtn">📋 Kopiraj link</button>
+      <p class="hidden" id="copyMsg"></p>
+      <button class="ghost small" type="button" id="toBoard">🏆 Ljestvica uživo</button>
+      <a class="ghost small btnlink" id="tryLink" target="_blank" rel="noopener">▶️ Isprobaj kviz</a>
+      <p class="hint">Savjet: otvori ovu stranicu na projektoru, a na kraju prikaži ljestvicu uživo.</p>
+    </div>
+
+    <div id="vBoard" class="hidden">
+      <button class="back" type="button" id="boardBack">← Moji kvizovi</button>
+      <h2 class="h0" id="bTitle"></h2>
+      <p class="sub" id="bInfo"></p>
+      <ol class="lb big" id="bList"></ol>
+      <button class="ghost small" type="button" id="fsBtn">⛶ Cijeli zaslon (projektor)</button>
+      <p class="hint">Ljestvica se sama osvježava svakih 10 sekundi. ✕ uklanja neželjeni unos (npr. neprimjereno ime).</p>
+    </div>
+  </section>
+</main>
+<script src="config.js"></script>
+<script src="categories.js"></script>
+<script src="qr.js"></script>
+<script src="dogadjaj.js"></script>
+</body>
+</html>
