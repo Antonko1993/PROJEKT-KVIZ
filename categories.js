@@ -12,3 +12,9 @@ window.KVIZONA_SCHOOL = {
 window.KVIZONA_FAN = {
   hp:{n:"Harry Potter",i:"⚡"}, tolkien:{n:"Tolkien · Gospodar prstenova",i:"💍"}, nogomet:{n:"Nogomet",i:"⚽"}
 };
+// Tematski kvizovi (blagdani, posebni datumi).
+window.KVIZONA_THEME = {
+  bozic:{n:"Božić i Advent",i:"🎄"}
+};
+// Moj kraj: lokalne kategorije.
+window.KVIZONA_LOCAL = {};

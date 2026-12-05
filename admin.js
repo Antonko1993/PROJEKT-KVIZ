@@ -2,7 +2,7 @@
 (() => {
 const CFG = window.KVIZONA || {};
 const API = String(CFG.url || "").replace(/\/$/, "");
-const ALL = Object.assign({}, window.KVIZONA_CATS, window.KVIZONA_SCHOOL, window.KVIZONA_FAN);
+const ALL = Object.assign({}, window.KVIZONA_CATS, window.KVIZONA_SCHOOL, window.KVIZONA_FAN, window.KVIZONA_THEME, window.KVIZONA_LOCAL);
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const STATUSES = ["approved","draft","rejected"];
 const REASONS = {netocno:"Netočan odgovor", nejasno:"Nejasno pitanje", pravopis:"Pravopisna greška", drugo:"Nešto drugo"};

@@ -4,7 +4,7 @@
 const CFG = window.KVIZONA || {};
 const API = String(CFG.url || "").replace(/\/$/, "");
 const ON = /^https:\/\/[a-z0-9-]+\.supabase\.co$/.test(API) && String(CFG.anonKey || "").length > 20;
-const ALL = Object.assign({}, window.KVIZONA_CATS, window.KVIZONA_SCHOOL, window.KVIZONA_FAN);
+const ALL = Object.assign({}, window.KVIZONA_CATS, window.KVIZONA_SCHOOL, window.KVIZONA_FAN, window.KVIZONA_THEME, window.KVIZONA_LOCAL);
 const KEY = "kvizona_sesija";
 const $ = id => document.getElementById(id);
 const el = (tag, cls, text) => { const e = document.createElement(tag); if(cls) e.className = cls; if(text != null) e.textContent = text; return e; };
@@ -88,8 +88,7 @@ async function loadNick(){
 $("accTabs").addEventListener("click", e => {
   const b = e.target.closest("button"); if(!b) return;
   [...$("accTabs").children].forEach(x => x.classList.toggle("on", x === b));
-  $("loginF").classList.toggle("hidden", b.dataset.a !== "login");
-  $("regF").classList.toggle("hidden", b.dataset.a !== "reg");
+  authPart(b.dataset.a === "reg" ? "regF" : "loginF");
 });
 $("loginF").addEventListener("submit", async e => {
   e.preventDefault(); const m = $("loginMsg"); msg(m, "Prijavljujem…", true);
@@ -222,7 +221,40 @@ async function saveResult(r){
 
 $("accBtn").addEventListener("click", open);
 $("accBack").addEventListener("click", back);
-window.KvizonaAccount = {saveResult};
+// ---------- zaboravljena lozinka ----------
+function authPart(id){ ["loginF","regF","forgotF","resetF"].forEach(f => $(f).classList.toggle("hidden", f !== id)); $("accTabs").classList.toggle("hidden", id === "forgotF" || id === "resetF"); }
+$("forgotBtn").addEventListener("click", () => { $("fEmail").value = $("lEmail").value; $("forgotMsg").className = "hidden"; authPart("forgotF"); });
+$("forgotBack").addEventListener("click", () => authPart("loginF"));
+$("forgotF").addEventListener("submit", async e => {
+  e.preventDefault(); const m = $("forgotMsg"); msg(m, "Šaljem…", true);
+  try{
+    const back = location.origin + location.pathname.replace(/index\.html$/, "");
+    await call("/auth/v1/recover?redirect_to=" + encodeURIComponent(back), {method: "POST", body: JSON.stringify({email: $("fEmail").value.trim()})});
+    msg(m, "Ako taj e-mail ima račun, poslali smo poveznicu. Provjeri poštu (i neželjenu poštu).", true);
+  }catch(ex){ msg(m, human(ex)); }
+});
+// Povratak s poveznice iz e-maila: #access_token=…&type=recovery
+(async () => {
+  if(!ON || !/type=recovery/.test(location.hash)) return;
+  const h = new URLSearchParams(location.hash.slice(1));
+  history.replaceState(null, "", location.pathname + location.search);
+  const token = h.get("access_token"); if(!token) return;
+  try{
+    const user = await fetch(API + "/auth/v1/user", {headers: {apikey: CFG.anonKey, Authorization: "Bearer " + token}, referrerPolicy: "no-referrer"}).then(r => r.ok ? r.json() : null);
+    if(!setSession({access_token: token, refresh_token: h.get("refresh_token"), expires_in: +h.get("expires_in") || 3600, user})) return;
+    showAcc("auth"); authPart("resetF");
+  }catch{}
+})();
+$("resetF").addEventListener("submit", async e => {
+  e.preventDefault(); const m = $("resetMsg"), pass = $("nPass").value;
+  if(pass.length < 8) return msg(m, "Lozinka mora imati najmanje 8 znakova.");
+  try{
+    await call("/auth/v1/user", {method: "PUT", body: JSON.stringify({password: pass})}, true);
+    $("nPass").value = ""; authPart("loginF"); await open();
+  }catch(ex){ msg(m, human(ex)); }
+});
+
+window.KvizonaAccount = {saveResult, nick: () => S ? nickname : ""};
 drawBtn();
 if(ON && S) loadNick().catch(() => {});
 })();

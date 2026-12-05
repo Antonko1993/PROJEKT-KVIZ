@@ -1,6 +1,9 @@
 "use strict";
 (() => {
 const CATS = window.KVIZONA_CATS, SCHOOL = window.KVIZONA_SCHOOL, FAN = window.KVIZONA_FAN || {};
+const THEME = window.KVIZONA_THEME || {}, LOCAL = window.KVIZONA_LOCAL || {};
+const ALLC = Object.assign({}, CATS, SCHOOL, FAN, THEME, LOCAL);
+const SECTIONS = [["cats",CATS],["school",SCHOOL],["fan",FAN],["theme",THEME],["local",LOCAL]];
 const CFG = window.KVIZONA || {};
 const REMOTE = /^https:\/\/[a-z0-9-]+\.supabase\.co$/.test(String(CFG.url||"").replace(/\/$/,"")) && String(CFG.anonKey||"").length > 20;
 const API = REMOTE ? String(CFG.url).replace(/\/$/,"") : "";
@@ -36,7 +39,7 @@ function store(k, v){ try{ if(v===undefined) return JSON.parse(localStorage.getI
 const isStr = a => typeof a==="string" && a.trim().length>0;
 const strs = (a,min,max) => Array.isArray(a) && a.length>=min && a.length<=max && a.every(isStr);
 function valid(q, anyCat){
-  if(!q || !isStr(q.question) || !(anyCat || CATS[q.category] || SCHOOL[q.category] || FAN[q.category])) return false;
+  if(!q || !isStr(q.question) || !(anyCat || ALLC[q.category])) return false;
   switch(q.type){
     case "upis":    return strs(q.answers,1,10);
     case "istina":  return typeof q.correct==="boolean";
@@ -109,8 +112,10 @@ async function load(){
     if(REMOTE){ try{ rows = await loadRemote(); if(!rows.length) rows = null; }catch(e){ console.warn("Baza nedostupna, koristim pitanja.json", e); } }
     if(!rows) rows = await loadLocal();
     rows.filter(valid).forEach(q=>(POOL[q.category] ||= []).push(q));
-    buildMenu(); drawDaily(); drawStreak();
+    buildMenu(); drawDaily(); drawStreak(); drawBadgeBtn();
     $("loading").classList.add("hidden"); $("menu").classList.remove("hidden");
+    if(REMOTE) $("weekBtn").classList.remove("hidden");
+    if(DUEL) openDuel();
   }catch(e){
     console.error(e);
     $("loading").classList.add("hidden"); $("loadErr").classList.remove("hidden");
@@ -124,12 +129,12 @@ function tile(box,key,c){
   b.addEventListener("click",()=>start(key)); box.appendChild(b);
 }
 function buildMenu(){
-  Object.keys(CATS).forEach(k=>tile($("cats"),k,CATS[k]));
-  Object.keys(SCHOOL).forEach(k=>tile($("school"),k,SCHOOL[k]));
-  Object.keys(FAN).forEach(k=>tile($("fan"),k,FAN[k]));
-  if(!$("fan").children.length) $("fanH").classList.add("hidden");
+  SECTIONS.forEach(([id, set]) => {
+    Object.keys(set).forEach(k => tile($(id), k, set[k]));
+    if(!$(id).children.length && $(id + "H")) $(id + "H").classList.add("hidden");
+  });
 }
-function show(id){clearInterval(timer);["home","game","end","account","evt"].forEach(s=>$(s).classList.toggle("hidden",s!==id));window.scrollTo(0,0);}
+function show(id){clearInterval(timer);["home","game","end","account","evt","week","badges","duel"].forEach(s=>$(s).classList.toggle("hidden",s!==id));window.scrollTo(0,0);}
 
 // Pamti odigrana pitanja u ovom pregledniku.
 const SEEN_KEY = "kvizona_seen2";
@@ -167,6 +172,7 @@ function prep(q, rnd){
 }
 let isDaily = false;
 function startDaily(){
+  duelVs = null;
   const done = store("kvizona_daily");
   if(done && done.date===today()) return share(done.text);
   const set = Object.keys(CATS).flatMap(k=>POOL[k]||[]).slice().sort((a,b)=>qkey(a)<qkey(b)?-1:1);
@@ -196,10 +202,10 @@ function bumpStreak(){
   store("kvizona_streak", st); return st.n;
 }
 function start(key){
-  isDaily = false;
+  isDaily = false; duelVs = null;
   let set, size;
   if(key==="mix"){set = Object.keys(CATS).flatMap(k=>POOL[k]||[]); size = MIX_SIZE; curName = "🎲 Miks";}
-  else {const c = CATS[key] || SCHOOL[key] || FAN[key]; set = POOL[key]||[]; size = ROUND_MAX; curName = c.i + " " + c.n;}
+  else {const c = ALLC[key]; set = POOL[key]||[]; size = ROUND_MAX; curName = c.i + " " + c.n;}
   if(!set.length) return;
   lastKey = key;
   run = pick(set,size).map(q=>prep(q));
@@ -498,6 +504,7 @@ function next(){
     });
     $("again").textContent = isDaily ? "🎲 Igraj miks" : "Igraj ponovno";
     drawReview(); $("shareMsg").classList.add("hidden");
+    endExtras(max);
     drawDaily(); drawStreak();
     show("end");
   } else render();
@@ -628,6 +635,134 @@ async function drawBoard(box, me, keep){
     wrap.append(ref); box.append(wrap);
   }catch(e){ box.append(el("p","err","Ljestvica se trenutačno ne može učitati.")); }
 }
+// ---------- značke ----------
+const STATS_KEY = "kvizona_stats";
+const BADGES = [
+  ["prvi","🌱","Prvi korak","Odigraj prvi krug.", s => s.rounds >= 1],
+  ["r10","🎯","Zagrijan","Odigraj 10 krugova.", s => s.rounds >= 10],
+  ["r50","🏃","Kvizaš","Odigraj 50 krugova.", s => s.rounds >= 50],
+  ["r200","🏛️","Živa enciklopedija","Odigraj 200 krugova.", s => s.rounds >= 200],
+  ["sav1","💯","Savršenstvo","Odgovori točno na sva pitanja u krugu.", s => s.perfect >= 1],
+  ["sav5","👑","Nepogrešivi","Imaj 5 savršenih krugova.", s => s.perfect >= 5],
+  ["niz3","🔥","Na plamenu","Igraj 3 dana zaredom.", s => s.streak >= 3],
+  ["niz7","☀️","Tjedan bez pauze","Igraj 7 dana zaredom.", s => s.streak >= 7],
+  ["niz30","🌙","Mjesec dana","Igraj 30 dana zaredom.", s => s.streak >= 30],
+  ["dnevni10","📅","Dnevni ritual","Odigraj 10 dnevnih izazova.", s => s.daily >= 10],
+  ["istra","🧭","Istraživač","Odigraj 10 različitih kategorija.", s => Object.keys(s.cats).length >= 10],
+  ["skola","🎒","Đak generacije","Odigraj sve školske razrede.", s => Object.keys(SCHOOL).every(k => s.cats[k])],
+  ["fan","🔮","Pravi fan","Imaj savršen krug u fan kategoriji.", s => Object.keys(FAN).some(k => s.fanPerfect[k])],
+  ["dvoboj","⚔️","Pobjednik dvoboja","Pobijedi prijatelja u dvoboju.", s => s.duelWins >= 1],
+  ["blagdan","🎄","Blagdanski duh","Odigraj tematski kviz.", s => Object.keys(THEME).some(k => s.cats[k])],
+  ["kraj","🗺️","Lokalpatriot","Odigraj kviz o nekom kraju.", s => Object.keys(LOCAL).some(k => s.cats[k])]
+];
+function loadStats(){
+  const s = store(STATS_KEY) || {};
+  return Object.assign({rounds:0, perfect:0, daily:0, duelWins:0, cats:{}, fanPerfect:{}, got:{}}, s);
+}
+function curStreak(){ const st = store("kvizona_streak"); return st && (st.last===today() || st.last===yesterday()) ? st.n : 0; }
+function evalBadges(s){
+  s.streak = curStreak();
+  const fresh = [];
+  BADGES.forEach(b => { if(!s.got[b[0]] && b[4](s)){ s.got[b[0]] = today(); fresh.push(b); } });
+  return fresh;
+}
+function drawBadgeBtn(){
+  const s = loadStats(); evalBadges(s); store(STATS_KEY, s);
+  $("badgeBtn").textContent = "🏅 Moje značke · " + Object.keys(s.got).length + "/" + BADGES.length;
+}
+function openBadges(){
+  const s = loadStats(); evalBadges(s); store(STATS_KEY, s);
+  const n = Object.keys(s.got).length;
+  $("badgeInfo").textContent = "Osvojeno " + n + " od " + BADGES.length + ". Odigrano krugova: " + s.rounds + ", savršenih: " + s.perfect + ".";
+  const box = $("badgeList"); box.replaceChildren();
+  BADGES.forEach(b => {
+    const on = !!s.got[b[0]], d = el("div", "badge" + (on ? " on" : ""));
+    d.append(el("span","bi", b[1]), el("b", null, b[2]), el("small", null, on ? "Osvojeno " + pretty(s.got[b[0]]) : b[3]));
+    box.append(d);
+  });
+  show("badges");
+}
+function endExtras(max){
+  const s = loadStats(), correct = run.filter(r => r.res && r.res.ok).length;
+  s.rounds++;
+  if(lastKey !== "mix" && !isDaily) s.cats[lastKey] = true;
+  if(isDaily) s.daily++;
+  if(correct === run.length){ s.perfect++; if(FAN[lastKey] && !isDaily) s.fanPerfect[lastKey] = true; }
+  // dvoboj
+  const res = $("duelRes"); res.classList.add("hidden");
+  if(duelVs){
+    const win = score > duelVs.s, tie = score === duelVs.s;
+    if(win) s.duelWins++;
+    res.textContent = (win ? "🏆 Pobijedio/la si! " : tie ? "🤝 Neriješeno! " : "😅 Ovaj put bolji je " + duelVs.n + ". ") + "Ti: " + score + " · " + duelVs.n + ": " + duelVs.s;
+    res.className = "duelres " + (win ? "win" : tie ? "tie" : "lose");
+  }
+  const fresh = evalBadges(s); store(STATS_KEY, s); drawBadgeBtn();
+  const nb = $("badgeNew"); nb.replaceChildren(); nb.classList.toggle("hidden", !fresh.length);
+  fresh.forEach(b => { const d = el("div","badge on pop"); d.append(el("span","bi",b[1]), el("b",null,"Nova značka: " + b[2]), el("small",null,b[3])); nb.append(d); });
+  // gumb za dvoboj (ne za dnevni izazov)
+  $("duelBtn").classList.toggle("hidden", isDaily);
+  $("duelBtn").textContent = duelVs ? "⚔️ Uzvrati izazov " + duelVs.n : "⚔️ Izazovi prijatelja na ista pitanja";
+  $("duelMsg").classList.add("hidden");
+}
+
+// ---------- dvoboj s prijateljem ----------
+let duelVs = null;
+const DUEL = (() => { try{ const d = new URLSearchParams(location.search).get("d"); if(!d || d.length > 1500) return null;
+  const j = JSON.parse(new TextDecoder().decode(Uint8Array.from(atob(d.replace(/-/g,"+").replace(/_/g,"/")), c => c.charCodeAt(0))));
+  if(!j || typeof j.c !== "string" || !Array.isArray(j.q) || j.q.length < 1 || j.q.length > 20) return null;
+  return {c: String(j.c).slice(0,20), n: String(j.n || "Prijatelj").slice(0,20).replace(/[<>]/g,""), s: Math.max(0, Math.min(500, j.s|0)), q: j.q.map(String).slice(0,20)};
+}catch{ return null; } })();
+function hashKey(str){ let h = 0x811c9dc5; for(let i = 0; i < str.length; i++){ h ^= str.charCodeAt(i); h = Math.imul(h, 16777619); } return (h >>> 0).toString(36); }
+function duelPool(c){ return c === "mix" ? Object.keys(CATS).flatMap(k => POOL[k] || []) : (POOL[c] || []); }
+function catLabel(c){ return c === "mix" ? "🎲 Miks" : ALLC[c] ? ALLC[c].i + " " + ALLC[c].n : c; }
+function openDuel(){
+  const pool = duelPool(DUEL.c), map = new Map(pool.map(q => [hashKey(qkey(q)), q]));
+  const qs = DUEL.q.map(h => map.get(h)).filter(Boolean);
+  if(!qs.length){ $("loadErr").textContent = "Pitanja iz ovog dvoboja više ne postoje. Odigraj običan krug!"; $("loadErr").classList.remove("hidden"); return; }
+  $("duelTitle").textContent = DUEL.n + " te izaziva!";
+  $("duelInfo").textContent = DUEL.n + " je u kategoriji " + catLabel(DUEL.c) + " osvojio/la " + DUEL.s + " bodova na " + qs.length + " pitanja. Igraš ista pitanja. Možeš li bolje?";
+  $("duelStart").onclick = () => {
+    isDaily = false; lastKey = DUEL.c; duelVs = DUEL; curName = "⚔️ " + catLabel(DUEL.c);
+    run = qs.map(q => prep(q)); idx = 0; score = 0; show("game"); render();
+  };
+  show("duel");
+}
+$("duelBtn").addEventListener("click", async () => {
+  const acc = window.KvizonaAccount && window.KvizonaAccount.nick ? window.KvizonaAccount.nick() : "";
+  let name = acc || store("kvizona_ime") || "";
+  if(!name){ name = (prompt("Kako da te prijatelj vidi? (ime ili nadimak)") || "").trim().slice(0,20).replace(/[<>]/g,""); if(!name) return; store("kvizona_ime", name); }
+  const data = JSON.stringify({c: lastKey, n: name, s: score, q: run.map(r => hashKey(qkey(r.src)))});
+  const b64 = btoa(String.fromCharCode(...new TextEncoder().encode(data))).replace(/\+/g,"-").replace(/\//g,"_").replace(/=+$/,"");
+  const link = location.origin + location.pathname.replace(/index\.html$/,"") + "?d=" + b64;
+  const text = "⚔️ Izazivam te u Kvizoni! Osvojio/la sam " + score + " bodova u kategoriji " + catLabel(lastKey).replace(/^\S+\s/,"") + ". Možeš li bolje?\n" + link;
+  const m = $("duelMsg");
+  try{
+    if(navigator.share){ await navigator.share({text}); return; }
+    await navigator.clipboard.writeText(text); m.textContent = "Link je kopiran! Pošalji ga prijatelju."; m.classList.remove("hidden");
+  }catch(e){ if(e && e.name === "AbortError") return; m.textContent = link; m.classList.remove("hidden"); }
+});
+
+// ---------- tjedna ljestvica ----------
+async function openWeek(){
+  show("week");
+  const ol = $("weekList"); ol.replaceChildren(el("li","empty","Učitavam…")); $("weekNote").textContent = "";
+  try{
+    const rows = await rpc("weekly_daily_board", {});
+    const me = window.KvizonaAccount && window.KvizonaAccount.nick ? window.KvizonaAccount.nick() : "";
+    ol.replaceChildren();
+    if(!rows || !rows.length){ ol.append(el("li","empty","Ovaj tjedan još nitko nije odigrao dnevni izazov. Budi prvi!")); }
+    else rows.forEach((r, i) => {
+      const li = el("li", r.nickname === me ? "me" : null);
+      li.append(el("span","lbr", ["🥇","🥈","🥉"][i] || (i+1) + "."), el("span","lbn", r.nickname), el("span","lbs", r.points + " b · " + r.played + "×"));
+      ol.append(li);
+    });
+    $("weekNote").textContent = me ? "Tvoji dnevni izazovi automatski ulaze na ljestvicu." : "Prijavi se (👤 Prijava) da i tvoji dnevni izazovi uđu na ljestvicu.";
+  }catch(e){ ol.replaceChildren(el("li","empty","Ljestvica se trenutačno ne može učitati.")); }
+}
+$("weekBtn").addEventListener("click", openWeek);
+$("badgeBtn").addEventListener("click", openBadges);
+document.querySelectorAll("[data-home]").forEach(b => b.addEventListener("click", () => { drawDaily(); drawStreak(); show("home"); }));
+
 // Instalacija kao aplikacija (PWA)
 if("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").catch(()=>{});
 let installEvt = null;

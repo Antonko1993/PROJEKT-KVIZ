@@ -30,6 +30,10 @@
     <p class="err glass pad hidden" id="loadErr">Pitanja se trenutačno ne mogu učitati. Pokušaj ponovno za minutu.</p>
     <div id="menu" class="hidden">
       <button class="daily" id="dailyBtn" type="button"></button>
+      <div class="quick">
+        <button class="ghost small hidden" id="weekBtn" type="button">🏆 Tjedna ljestvica</button>
+        <button class="ghost small" id="badgeBtn" type="button">🏅 Moje značke</button>
+      </div>
       <button class="hero" id="mixBtn" type="button"><b>🎲 Miks kategorija</b><span>10 nasumičnih pitanja iz svih područja</span></button>
       <h2><span>Kategorije</span></h2>
       <div class="grid" id="cats"></div>
@@ -37,6 +41,10 @@
       <div class="grid" id="school"></div>
       <h2 id="fanH"><span>🔮 Za prave fanove · teža pitanja</span></h2>
       <div class="grid" id="fan"></div>
+      <h2 id="themeH"><span>🎄 Tematski kvizovi</span></h2>
+      <div class="grid" id="theme"></div>
+      <h2 id="localH"><span>🗺️ Moj kraj</span></h2>
+      <div class="grid" id="local"></div>
       <a class="hero evtlink" href="dogadjaj.html"><b>🎉 Kviz za tvoj događaj</b><span>Složi vlastita pitanja za team building, rođendan ili razred. Igrači ulaze preko QR koda.</span></a>
       <h2><span>📱 Kvizona na mobitelu</span></h2>
       <div class="card install">
@@ -74,6 +82,30 @@
     <p class="sub"><a href="./">Kvizona · početna</a></p>
   </section>
 
+  <section id="week" class="card hidden">
+    <button class="back" type="button" data-home>← Natrag</button>
+    <h2 class="h0">🏆 Tjedna ljestvica dnevnog izazova</h2>
+    <p class="sub" id="weekInfo">Zbroj bodova prijavljenih igrača iz dnevnih izazova od ponedjeljka. Ljestvica se resetira svaki ponedjeljak.</p>
+    <ol class="lb" id="weekList"></ol>
+    <p class="hint" id="weekNote"></p>
+  </section>
+
+  <section id="badges" class="card hidden">
+    <button class="back" type="button" data-home>← Natrag</button>
+    <h2 class="h0">🏅 Moje značke</h2>
+    <p class="sub" id="badgeInfo"></p>
+    <div class="badges" id="badgeList"></div>
+    <p class="hint">Značke se spremaju u ovom pregledniku.</p>
+  </section>
+
+  <section id="duel" class="card hidden">
+    <p class="tag">⚔️ Dvoboj</p>
+    <h2 class="h0" id="duelTitle"></h2>
+    <p class="sub" id="duelInfo"></p>
+    <button class="primary" type="button" id="duelStart">Prihvaćam izazov!</button>
+    <p class="sub"><a href="./">Kvizona · početna</a></p>
+  </section>
+
   <section id="game" class="card hidden" aria-live="polite">
     <button class="back" id="backBtn" type="button">← Natrag</button>
     <div class="bar"><div id="prog"></div></div>
@@ -99,6 +131,21 @@
         <label for="lPass">Lozinka</label><input id="lPass" type="password" autocomplete="current-password" required>
         <button class="primary" type="submit">Prijavi se</button>
         <p class="hidden" id="loginMsg"></p>
+        <button class="linkbtn" type="button" id="forgotBtn">Zaboravio/la sam lozinku</button>
+      </form>
+      <form id="forgotF" class="hidden">
+        <h2 class="h0">Nova lozinka</h2>
+        <p class="sub">Upiši e-mail računa. Poslat ćemo ti poveznicu za postavljanje nove lozinke.</p>
+        <label for="fEmail">E-mail</label><input id="fEmail" type="email" autocomplete="username" required>
+        <button class="primary" type="submit">Pošalji poveznicu</button>
+        <p class="hidden" id="forgotMsg"></p>
+        <button class="linkbtn" type="button" id="forgotBack">← Natrag na prijavu</button>
+      </form>
+      <form id="resetF" class="hidden">
+        <h2 class="h0">Postavi novu lozinku</h2>
+        <label for="nPass">Nova lozinka (najmanje 8 znakova)</label><input id="nPass" type="password" minlength="8" autocomplete="new-password" required>
+        <button class="primary" type="submit">Spremi lozinku</button>
+        <p class="hidden" id="resetMsg"></p>
       </form>
       <form id="regF" class="hidden" autocomplete="on">
         <label for="rNick">Nadimak (vidljiv drugima, 3–20 znakova)</label><input id="rNick" maxlength="20" autocomplete="nickname" required>
@@ -133,9 +180,13 @@
     <div class="big" id="final"></div>
     <p id="msg"></p>
     <p class="hint hidden" id="saveNote"></p>
+    <p class="duelres hidden" id="duelRes"></p>
+    <div class="newbadges hidden" id="badgeNew"></div>
     <div id="evtBoard" class="hidden"></div>
     <button class="primary" id="shareBtn" type="button">📤 Podijeli rezultat</button>
     <p class="okmsg hidden" id="shareMsg"></p>
+    <button class="ghost hidden" id="duelBtn" type="button">⚔️ Izazovi prijatelja na ista pitanja</button>
+    <p class="okmsg hidden" id="duelMsg"></p>
     <details class="review"><summary>Pregled odgovora</summary><ol id="review"></ol></details>
     <button class="ghost" id="again" type="button">Igraj ponovno</button>
     <button class="ghost" id="homeBtn" type="button">Početna</button>

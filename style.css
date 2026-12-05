@@ -283,3 +283,21 @@ a.hero{display:block;text-decoration:none;margin:12px 0 8px}
 .tile.ok.p2{border-color:#c77d0a;background:color-mix(in srgb,#c77d0a 16%,var(--card))}
 .tile.ok.p3{border-color:#8e3fb8;background:color-mix(in srgb,#8e3fb8 14%,var(--card))}
 .tile:disabled{color:inherit;opacity:1}
+/* brzi gumbi, značke, dvoboj */
+.quick{display:flex;gap:8px;margin:-4px 0 12px}
+.quick .ghost{margin:0;flex:1}
+.badges{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px;margin-top:12px}
+.badge{display:flex;flex-direction:column;align-items:center;text-align:center;gap:4px;padding:14px 10px;border:1px solid var(--line);border-radius:12px;background:var(--bg);opacity:.55;filter:grayscale(1)}
+.badge.on{opacity:1;filter:none;border-color:color-mix(in srgb,var(--red) 35%,var(--line));background:var(--card)}
+.badge .bi{font-size:2rem;line-height:1}
+.badge b{font-family:var(--serif);font-size:1rem}
+.badge small{font-size:.78rem;color:var(--muted)}
+.newbadges{display:flex;flex-direction:column;gap:8px;margin:12px 0}
+.badge.pop{display:grid;grid-template-columns:auto 1fr;column-gap:12px;align-items:center;text-align:left;animation:fadein .5s ease}
+.badge.pop .bi{grid-row:span 2}
+#duel .sub:last-child,#evt .sub:last-child{margin-top:16px}
+.duelres{font-weight:700;font-size:1.05rem;padding:10px 12px;border-radius:10px;margin:12px 0 0}
+.duelres.win{color:var(--ok);background:color-mix(in srgb,var(--ok) 12%,var(--card))}
+.duelres.lose{color:var(--bad);background:color-mix(in srgb,var(--bad) 10%,var(--card))}
+.duelres.tie{color:var(--navy);background:var(--bg)}
+#forgotBtn,#forgotBack{margin-top:12px}
