@@ -3,7 +3,7 @@
 (() => {
 const CFG = window.KVIZONA || {};
 const API = String(CFG.url || "").replace(/\/$/, "");
-const ALL = Object.assign({}, window.KVIZONA_CATS, window.KVIZONA_SCHOOL);
+const ALL = Object.assign({}, window.KVIZONA_CATS, window.KVIZONA_SCHOOL, window.KVIZONA_FAN);
 const KEY = "kvizona_sesija";
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const $ = id => document.getElementById(id);

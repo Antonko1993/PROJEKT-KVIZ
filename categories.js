@@ -8,3 +8,7 @@ window.KVIZONA_SCHOOL = {
   s12:{n:"1. i 2. razred",i:"🧸"}, s34:{n:"3. i 4. razred",i:"📚"}, s56:{n:"5. i 6. razred",i:"🧭"},
   s78:{n:"7. i 8. razred",i:"🧪"}, ss12:{n:"1. i 2. srednje",i:"🎓"}, ss34:{n:"3. i 4. srednje",i:"📝"}
 };
+// Teže kategorije za ljubitelje serijala (ne ulaze u dnevni izazov ni miks).
+window.KVIZONA_FAN = {
+  hp:{n:"Harry Potter",i:"⚡"}, tolkien:{n:"Tolkien · Gospodar prstenova",i:"💍"}
+};

@@ -1,13 +1,13 @@
 "use strict";
 (() => {
-const CATS = window.KVIZONA_CATS, SCHOOL = window.KVIZONA_SCHOOL;
+const CATS = window.KVIZONA_CATS, SCHOOL = window.KVIZONA_SCHOOL, FAN = window.KVIZONA_FAN || {};
 const CFG = window.KVIZONA || {};
 const REMOTE = /^https:\/\/[a-z0-9-]+\.supabase\.co$/.test(String(CFG.url||"").replace(/\/$/,"")) && String(CFG.anonKey||"").length > 20;
 const API = REMOTE ? String(CFG.url).replace(/\/$/,"") : "";
 const MIX_SIZE = 10, ROUND_MAX = 10;
 const TIMES = {abc:15, upis:25, istina:12, uljez:20, tragovi:40, slike:20, prebroji:25, sat:25, redom:30, spoji:40};
 const CLUE_EVERY = 8;                 // sekundi do sljedećeg traga
-const SLOW_CATS = {s12:30, s34:30};   // mlađi razredi imaju više vremena
+const SLOW_CATS = {s12:30, s34:30, hp:22, tolkien:22};   // mlađi razredi i teška fan pitanja imaju više vremena
 const $ = id => document.getElementById(id);
 const POOL = {};
 // Kviz za događaj: index.html?k=KOD
@@ -36,7 +36,7 @@ function store(k, v){ try{ if(v===undefined) return JSON.parse(localStorage.getI
 const isStr = a => typeof a==="string" && a.trim().length>0;
 const strs = (a,min,max) => Array.isArray(a) && a.length>=min && a.length<=max && a.every(isStr);
 function valid(q, anyCat){
-  if(!q || !isStr(q.question) || !(anyCat || CATS[q.category] || SCHOOL[q.category])) return false;
+  if(!q || !isStr(q.question) || !(anyCat || CATS[q.category] || SCHOOL[q.category] || FAN[q.category])) return false;
   switch(q.type){
     case "upis":    return strs(q.answers,1,10);
     case "istina":  return typeof q.correct==="boolean";
@@ -126,6 +126,8 @@ function tile(box,key,c){
 function buildMenu(){
   Object.keys(CATS).forEach(k=>tile($("cats"),k,CATS[k]));
   Object.keys(SCHOOL).forEach(k=>tile($("school"),k,SCHOOL[k]));
+  Object.keys(FAN).forEach(k=>tile($("fan"),k,FAN[k]));
+  if(!$("fan").children.length) $("fanH").classList.add("hidden");
 }
 function show(id){clearInterval(timer);["home","game","end","account","evt"].forEach(s=>$(s).classList.toggle("hidden",s!==id));window.scrollTo(0,0);}
 
@@ -197,7 +199,7 @@ function start(key){
   isDaily = false;
   let set, size;
   if(key==="mix"){set = Object.keys(CATS).flatMap(k=>POOL[k]||[]); size = MIX_SIZE; curName = "🎲 Miks";}
-  else {const c = CATS[key] || SCHOOL[key]; set = POOL[key]||[]; size = ROUND_MAX; curName = c.i + " " + c.n;}
+  else {const c = CATS[key] || SCHOOL[key] || FAN[key]; set = POOL[key]||[]; size = ROUND_MAX; curName = c.i + " " + c.n;}
   if(!set.length) return;
   lastKey = key;
   run = pick(set,size).map(q=>prep(q));

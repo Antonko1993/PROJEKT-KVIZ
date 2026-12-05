@@ -4,7 +4,7 @@
 const CFG = window.KVIZONA || {};
 const API = String(CFG.url || "").replace(/\/$/, "");
 const ON = /^https:\/\/[a-z0-9-]+\.supabase\.co$/.test(API) && String(CFG.anonKey || "").length > 20;
-const ALL = Object.assign({}, window.KVIZONA_CATS, window.KVIZONA_SCHOOL);
+const ALL = Object.assign({}, window.KVIZONA_CATS, window.KVIZONA_SCHOOL, window.KVIZONA_FAN);
 const KEY = "kvizona_sesija";
 const $ = id => document.getElementById(id);
 const el = (tag, cls, text) => { const e = document.createElement(tag); if(cls) e.className = cls; if(text != null) e.textContent = text; return e; };
